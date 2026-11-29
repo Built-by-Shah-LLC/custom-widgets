@@ -12,6 +12,7 @@ import {
   mirrorRefreshedReviewImages,
 } from './review-image-storage';
 import { uploadVerifiedReviewImage } from './verified-review-image-upload';
+import { computeDisplayedReviews } from './widget-public-payload';
 
 export interface SyncResult {
   businessId: string;
@@ -387,18 +388,25 @@ export async function syncBusinessReviews(
   // (both the badge and the carousel read from this cache)
   const cached = orderedStoredRows.map(mapReviewRow);
 
-  const { data: updatedWidgets, error: widgetUpdateError } = await supabase
+  const { data: widgetRows, error: widgetReadError } = await supabase
+    .from('widgets')
+    .select('id, min_rating, excluded_review_ids, image_filtering, sort_by, max_reviews')
+    .eq('business_id', business.id)
+    .in('widget_type', ['google_reviews', 'google_reviews_carousel']);
+  if (widgetReadError) throw new Error(`Widget review cache read failed: ${widgetReadError.message}`);
+
+  const updatedWidgets: Array<{ id: string }> = [];
+  for (const widget of widgetRows ?? []) {
+    const { error: widgetUpdateError } = await supabase
     .from('widgets')
     .update({
       cached_reviews: cached,
+      displayed_reviews: computeDisplayedReviews({ ...widget, cached_reviews: cached }),
       last_synced_at: syncedAt,
     })
-    .eq('business_id', business.id)
-    .in('widget_type', ['google_reviews', 'google_reviews_carousel'])
-    .select('id');
-
-  if (widgetUpdateError) {
-    throw new Error(`Widget review cache update failed: ${widgetUpdateError.message}`);
+    .eq('id', widget.id);
+    if (widgetUpdateError) throw new Error(`Widget review cache update failed: ${widgetUpdateError.message}`);
+    updatedWidgets.push({ id: widget.id });
   }
 
   return {

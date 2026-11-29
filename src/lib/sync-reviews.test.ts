@@ -148,12 +148,11 @@ describe('syncBusinessReviews review image storage', () => {
 
       if (table === 'widgets') {
         return {
+          select: vi.fn(() => ({ eq: vi.fn(() => ({ in: vi.fn().mockResolvedValue({
+            data: [{ id: 'widget-1', min_rating: 1, max_reviews: 40 }], error: null,
+          }) })) })),
           update: vi.fn(() => ({
-            eq: vi.fn(() => ({
-              in: vi.fn(() => ({
-                select: vi.fn().mockResolvedValue({ data: [{ id: 'widget-1' }], error: null }),
-              })),
-            })),
+            eq: vi.fn().mockResolvedValue({ error: null }),
           })),
         };
       }

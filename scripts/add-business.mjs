@@ -1,5 +1,6 @@
 import { config } from 'dotenv';
 import { createClient } from '@supabase/supabase-js';
+import { computeScriptDisplayedReviews } from './displayed-reviews.mjs';
 
 config({ path: '.env.local' });
 
@@ -41,7 +42,7 @@ if (existing && existing.length > 0) {
 } else {
   const { data: widget, error: widgetError } = await supabase
     .from('widgets')
-    .insert({ business_id: business.id, name: `${name} — Google Reviews Badge` })
+    .insert({ business_id: business.id, name: `${name} — Google Reviews Badge`, displayed_reviews: computeScriptDisplayedReviews({ cached_reviews: [] }) })
     .select('id, name')
     .single();
 

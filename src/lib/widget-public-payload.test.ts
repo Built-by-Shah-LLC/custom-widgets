@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { computeScriptDisplayedReviews } from '../../scripts/displayed-reviews.mjs';
 import {
   buildFormPayload,
   buildReviewsPayload,
+  computeDisplayedReviews,
   publicFormResponse,
   publicReviewList,
   safeJsString,
@@ -58,6 +60,12 @@ describe('public widget payloads', () => {
     });
 
     expect(shown.map((review) => review.id)).toEqual(['extra']);
+    const row = { cached_reviews: reviews, min_rating: 4, excluded_review_ids: ['skip'],
+      image_filtering: 'images_only', sort_by: 'highest_rating', max_reviews: 1 };
+    expect(publicReviewList({ ...row, displayed_reviews: computeDisplayedReviews(row) }))
+      .toEqual(publicReviewList(row));
+    expect(publicReviewList({ ...row, displayed_reviews: null })).toEqual(publicReviewList(row));
+    expect(computeScriptDisplayedReviews(row)).toEqual(computeDisplayedReviews(row));
   });
 
   it('strips form delivery/storage settings from every public response shape', () => {

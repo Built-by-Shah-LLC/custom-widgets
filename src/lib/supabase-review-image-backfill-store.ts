@@ -6,6 +6,7 @@ import {
   type ReviewImageBusinessRow,
 } from './review-image-backfill';
 import { uploadVerifiedReviewImage } from './verified-review-image-upload';
+import { computeDisplayedReviews } from './widget-public-payload';
 
 const PAGE_SIZE = 1_000;
 
@@ -54,7 +55,7 @@ export function createSupabaseReviewImageBackfillStore(): ReviewImageBackfillSto
     async updateWidgetCaches({ businessId, reviews }) {
       const { data: widgets, error: widgetsError } = await supabase
         .from('widgets')
-        .select('id, cached_reviews')
+        .select('id, cached_reviews, min_rating, excluded_review_ids, image_filtering, sort_by, max_reviews')
         .eq('business_id', businessId)
         .in('widget_type', ['google_reviews', 'google_reviews_carousel']);
       if (widgetsError) throw new Error(widgetsError.message);
@@ -65,7 +66,8 @@ export function createSupabaseReviewImageBackfillStore(): ReviewImageBackfillSto
         if (!replacement.changed) continue;
         const { data, error } = await supabase
           .from('widgets')
-          .update({ cached_reviews: replacement.cachedReviews })
+          .update({ cached_reviews: replacement.cachedReviews,
+            displayed_reviews: computeDisplayedReviews({ ...widget, cached_reviews: replacement.cachedReviews }) })
           .eq('id', widget.id)
           .eq('business_id', businessId)
           .select('id');

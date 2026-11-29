@@ -11,6 +11,7 @@
 // google_review_id), so re-runs overwrite instead of duplicating.
 
 import { config } from 'dotenv';
+import { computeScriptDisplayedReviews } from './displayed-reviews.mjs';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -433,6 +434,7 @@ async function main() {
       name: w.widget_name,
       ...mapGoogleReviewsConfig(cfg, w.widget_type),
       cached_reviews: cached.reviews,
+      displayed_reviews: computeScriptDisplayedReviews({ ...mapGoogleReviewsConfig(cfg, w.widget_type), cached_reviews: cached.reviews }),
       last_synced_at: cached.cachedAt || null,
       created_at: w.created_at || undefined,
       updated_at: w.updated_at || undefined,
