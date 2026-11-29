@@ -1,0 +1,88 @@
+{
+  "measuredAt": "2026-11-29T03:36:09.796Z",
+  "sample": 10,
+  "medianMs": 719,
+  "maxMs": 2318,
+  "measurements": [
+    {
+      "id": "2fdf6d7b-7149-4ed9-9f69-c5b043655df0",
+      "status": 200,
+      "elapsedMs": 2318,
+      "bytes": 52099,
+      "sha256": "55dff6fca14b0dc2368f108df50062aacb524ee8fedaee8c59f4a8875c574137",
+      "cache": "MISS"
+    },
+    {
+      "id": "10ea246a-867d-491a-a95d-9d82d4e757d8",
+      "status": 200,
+      "elapsedMs": 769,
+      "bytes": 39108,
+      "sha256": "f3273c55ea432a1bfe016db987e66fd69ffafabcfb1d1eb73c8a4b0b28e80a58",
+      "cache": "MISS"
+    },
+    {
+      "id": "12144786-8ce3-4df8-9ea4-1d8fc4f71db0",
+      "status": 200,
+      "elapsedMs": 719,
+      "bytes": 32736,
+      "sha256": "bf48498d0705f91f8c51e1158b32c0b5a2ed2961d450efa213d72fd84060703c",
+      "cache": "MISS"
+    },
+    {
+      "id": "1adf8b58-804f-4f38-b3e1-f9e4e90e2d7b",
+      "status": 200,
+      "elapsedMs": 1172,
+      "bytes": 32380,
+      "sha256": "499603bee812647ccf60030196bebfb971d0b405d395e170194177c0ebb65bf1",
+      "cache": "MISS"
+    },
+    {
+      "id": "108d248b-aa94-4b94-b530-1528787ee68c",
+      "status": 200,
+      "elapsedMs": 466,
+      "bytes": 37055,
+      "sha256": "0e671905bd534af7842ade6ec75b52464218bda278aee811ff76853b97f07a90",
+      "cache": "MISS"
+    },
+    {
+      "id": "62dc1751-7ed4-4bf0-bf86-1d3b65026c19",
+      "status": 200,
+      "elapsedMs": 720,
+      "bytes": 51894,
+      "sha256": "cbebea79359fafc7a49187b2fe48e0f9089e4c12766f4c34c26c476ced7da2ce",
+      "cache": "MISS"
+    },
+    {
+      "id": "38f25025-a51e-4890-ac37-6cb3bdeb750d",
+      "status": 200,
+      "elapsedMs": 546,
+      "bytes": 39063,
+      "sha256": "d413d96e9925118c60d925fe03124a0c539cdbb535fd8788c5bafa8cdec166ee",
+      "cache": "MISS"
+    },
+    {
+      "id": "48b7d89b-4293-4c35-b475-331fd8929c7a",
+      "status": 200,
+      "elapsedMs": 455,
+      "bytes": 39086,
+      "sha256": "5cfddb97f5f3fb109387295c37c03b2ea84c95d9a8c02758357fb77df621470a",
+      "cache": "MISS"
+    },
+    {
+      "id": "1be0245e-aecc-49af-b716-dbe9672ded4b",
+      "status": 200,
+      "elapsedMs": 483,
+      "bytes": 31231,
+      "sha256": "f2f850450a84fa748f366d223a4fa15be974e9b74a9822ed95c1ade8d429a56d",
+      "cache": "MISS"
+    },
+    {
+      "id": "22973c1f-f2bc-4d9f-aecc-6c376fee2fbe",
+      "status": 200,
+      "elapsedMs": 639,
+      "bytes": 22264,
+      "sha256": "8eb7130a951331dd18d249746d52127bcd4c8fc36de840a5eb9b20b09f724016",
+      "cache": "MISS"
+    }
+  ]
+}
