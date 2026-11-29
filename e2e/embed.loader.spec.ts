@@ -7,6 +7,7 @@ const IDS = {
   static: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
   dynamic: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
   changed: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+  badge: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
 } as const;
 
 const bundle = fs.readFileSync(
@@ -129,6 +130,44 @@ async function waitForMounts(page: import('@playwright/test').Page, count: numbe
 }
 
 test.describe('isolated widget loader', () => {
+  test('keeps badge preview until interaction loads full reviews once', async ({ page }) => {
+    let reviewRequests = 0;
+    await page.route('**/*', async (route) => {
+      const url = new URL(route.request().url());
+      if (url.pathname === '/widget.js') {
+        await route.fulfill({ status: 200, contentType: 'application/javascript', body: bundle });
+      } else if (url.pathname === `/api/embeds/widget/${IDS.badge}/data.js`) {
+        const value = {
+          schemaVersion: 1, kind: 'reviews', reviewsComplete: false,
+          config: { id: IDS.badge, widget_type: 'google_reviews' },
+          business: { name: 'Badge Shop', address: '', totalReviews: 20, averageRating: 5 },
+          reviews: [{ id: 'preview', authorName: 'Ada', rating: 5, text: 'Preview review', relativeTime: 'today', images: [] }],
+        };
+        await route.fulfill({ status: 200, contentType: 'application/javascript',
+          body: `window.__BBS_WIDGET_DATA_BY_ORIGIN__={${JSON.stringify(API_ORIGIN)}:{${JSON.stringify(IDS.badge)}:${JSON.stringify(value)}}};` });
+      } else if (url.pathname === `/api/v1/widgets/${IDS.badge}/reviews`) {
+        reviewRequests += 1;
+        await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ reviews: [
+          { id: 'preview', authorName: 'Ada', rating: 5, text: 'Preview review', relativeTime: 'today', images: [] },
+          { id: 'full', authorName: 'Grace', rating: 5, text: 'Full review', relativeTime: 'yesterday', images: [] },
+        ] }) });
+      } else if (url.pathname === '/api/v1/widget-timing') {
+        await route.fulfill({ status: 204 });
+      } else {
+        await route.abort('blockedbyclient');
+      }
+    });
+    await page.setContent(`<div data-bbs-embed="${IDS.badge}"></div><script async src="${API_ORIGIN}/api/embeds/widget/${IDS.badge}/data.js"></script><script async src="${API_ORIGIN}/widget.js"></script>`);
+    await waitForMounts(page, 1);
+    expect(reviewRequests).toBe(0);
+    const badge = page.locator(`[data-bbs-embed="${IDS.badge}"]`).locator('[data-bbs-widget="reviews"]');
+    await badge.hover();
+    await expect.poll(() => reviewRequests).toBe(1);
+    await badge.click();
+    await expect.poll(() => page.locator(`[data-bbs-embed="${IDS.badge}"]`).evaluate((node) => node.shadowRoot?.textContent?.includes('Full review'))).toBe(true);
+    expect(reviewRequests).toBe(1);
+  });
+
   test('mounts while a parser-blocking host script is held and does not fetch legacy JSON', async ({
     page,
   }) => {

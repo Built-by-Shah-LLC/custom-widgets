@@ -20,7 +20,7 @@ export function GoogleReviewsEmbed({
   apiOrigin?: string;
   bootstrap?: BootstrapData;
 }) {
-  const { config, business, reviews, failed } = useReviewEmbedData(
+  const { config, business, reviews, failed, loadFullReviews } = useReviewEmbedData(
     widgetId,
     apiOrigin,
     bootstrap,
@@ -36,6 +36,7 @@ export function GoogleReviewsEmbed({
       business={business}
       reviews={reviews}
       apiOrigin={apiOrigin}
+      onReviewIntent={loadFullReviews}
     />
   );
 }

@@ -172,6 +172,7 @@ interface GoogleReviewsWidgetProps {
   reviews?: Review[];
   preview?: boolean;
   apiOrigin?: string;
+  onReviewIntent?: () => void;
 }
 
 export function GoogleReviewsWidget({
@@ -181,6 +182,7 @@ export function GoogleReviewsWidget({
   reviews,
   preview = false,
   apiOrigin = '',
+  onReviewIntent,
 }: GoogleReviewsWidgetProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [hover, setHover] = useState(false);
@@ -223,7 +225,10 @@ export function GoogleReviewsWidget({
       </div>
     ) : null;
 
-  const openPanel = () => setIsOpen(true);
+  const openPanel = () => {
+    onReviewIntent?.();
+    setIsOpen(true);
+  };
 
   return (
     <>
@@ -239,6 +244,8 @@ export function GoogleReviewsWidget({
             transform: hover && config.position === 'inline' ? 'scale(1.05)' : styles.card.transform,
           }}
           onClick={openPanel}
+          onPointerEnter={onReviewIntent}
+          onFocus={onReviewIntent}
           onMouseEnter={() => setHover(true)}
           onMouseLeave={() => setHover(false)}
           role="button"

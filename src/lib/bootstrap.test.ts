@@ -67,6 +67,12 @@ describe('bootstrap payload validation', () => {
     expect(parsed?.schemaVersion).toBeUndefined();
   });
 
+  it('preserves a partial reviews marker and rejects malformed markers', () => {
+    const parsed = parseBootstrapData(id, reviewsPayload({ reviewsComplete: false }));
+    expect(parsed?.kind === 'reviews' && parsed.reviewsComplete).toBe(false);
+    expect(parseBootstrapData(id, reviewsPayload({ reviewsComplete: 'false' }))).toBeNull();
+  });
+
   it('rejects mismatched IDs, unsupported kinds, snake_case business, and malformed reviews', () => {
     expect(parseBootstrapData(id, reviewsPayload({ config: { id: 'other', widget_type: 'google_reviews' } }))).toBeNull();
     expect(parseBootstrapData(id, { ...reviewsPayload(), kind: 'unknown' })).toBeNull();

@@ -4,6 +4,7 @@ import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BootstrapData } from '@/lib/bootstrap';
+import type { ReviewsApiResponse } from '@/lib/prefetch';
 
 const prefetch = vi.hoisted(() => ({
   getWidgetConfig: vi.fn(),
@@ -24,6 +25,7 @@ const mounted: Array<{ container: HTMLDivElement; unmount: () => void }> = [];
 function Probe({ bootstrap }: { bootstrap?: BootstrapData }) {
   const data = useReviewEmbedData(widgetId, apiOrigin, bootstrap);
   return createElement('output', {
+    onClick: data.loadFullReviews,
     'data-min-rating': data.config?.minRating ?? '',
     'data-business': data.business?.name ?? '',
     'data-reviews': data.reviews?.map((review) => review.id).join(',') ?? '',
@@ -100,6 +102,47 @@ describe('review embed data loading', () => {
     });
     expect(prefetch.getWidgetConfig).not.toHaveBeenCalled();
     expect(prefetch.getWidgetReviews).not.toHaveBeenCalled();
+  });
+
+  it('keeps preview reviews visible and fetches the full list once on interaction', async () => {
+    const bootstrap: BootstrapData = {
+      kind: 'reviews', config: { id: widgetId, widget_type: 'google_reviews' },
+      business: { name: 'Shop', address: '', totalReviews: 20, averageRating: 5 },
+      reviews: [{ id: 'preview', authorName: 'Ada', rating: 5, text: 'Preview', relativeTime: 'today', images: [] }],
+      reviewsComplete: false,
+    };
+    let resolveReviews!: (value: ReviewsApiResponse) => void;
+    prefetch.getWidgetReviews.mockReturnValue(new Promise((resolve) => { resolveReviews = resolve; }));
+    const output = renderProbe(bootstrap);
+    expect(output.dataset.reviews).toBe('preview');
+    expect(prefetch.getWidgetReviews).not.toHaveBeenCalled();
+    act(() => { output.click(); output.click(); });
+    expect(prefetch.getWidgetReviews).toHaveBeenCalledTimes(1);
+    expect(output.dataset.reviews).toBe('preview');
+    await act(async () => { resolveReviews({ reviews: [
+      ...bootstrap.reviews,
+      { id: 'full', authorName: 'Grace', rating: 5, text: 'Full', relativeTime: 'yesterday', images: [] },
+    ] }); });
+    expect(output.dataset.reviews).toBe('preview,full');
+    act(() => output.click());
+    expect(prefetch.getWidgetReviews).toHaveBeenCalledTimes(1);
+  });
+
+  it('retains preview reviews when the lazy request fails', async () => {
+    const bootstrap: BootstrapData = {
+      kind: 'reviews', config: { id: widgetId, widget_type: 'google_reviews' },
+      business: { name: 'Shop', address: '', totalReviews: 20, averageRating: 5 },
+      reviews: [{ id: 'preview', authorName: 'Ada', rating: 5, text: 'Preview', relativeTime: 'today', images: [] }],
+      reviewsComplete: false,
+    };
+    prefetch.getWidgetReviews.mockRejectedValue(new Error('HTTP 503'));
+    const warning = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const output = renderProbe(bootstrap);
+    act(() => output.click());
+    await flushLoads();
+    expect(output.dataset.reviews).toBe('preview');
+    expect(output.dataset.failed).toBe('false');
+    expect(warning).toHaveBeenCalled();
   });
 
   it('maps the legacy config, business, and reviews requested for this origin', async () => {

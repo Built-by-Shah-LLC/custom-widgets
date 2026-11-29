@@ -26,6 +26,8 @@ export interface BootstrapReviewsData {
   business: BusinessInfo | null;
   /** Canonical API-shape reviews, included exactly once. */
   reviews: ApiReview[];
+  /** False means the bootstrap contains only the first drawer page. */
+  reviewsComplete?: boolean;
 }
 
 export interface BootstrapBeforeAfterData {
@@ -291,6 +293,7 @@ export function parseBootstrapData(widgetId: string, raw: unknown): BootstrapDat
     ) {
       return null;
     }
+    if (raw.reviewsComplete !== undefined && typeof raw.reviewsComplete !== 'boolean') return null;
     const widgetType = raw.config.widget_type;
     if (
       widgetType !== 'google_reviews' &&
@@ -307,6 +310,7 @@ export function parseBootstrapData(widgetId: string, raw: unknown): BootstrapDat
       config: raw.config,
       business: raw.business === undefined ? null : (raw.business as BusinessInfo | null),
       reviews: raw.reviews as ApiReview[],
+      ...(raw.reviewsComplete === false ? { reviewsComplete: false } : {}),
     };
   }
 
