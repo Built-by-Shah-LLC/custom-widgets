@@ -1,6 +1,7 @@
 import { config } from 'dotenv';
 import { createClient } from '@supabase/supabase-js';
 import { performance } from 'node:perf_hooks';
+import { isDeepStrictEqual } from 'node:util';
 import { computeDisplayedReviews } from '../src/lib/widget-public-payload';
 
 config({ path: '.env.local', quiet: true });
@@ -34,7 +35,7 @@ async function main() {
       .eq('id', row.id).single();
     durations.push(performance.now() - start);
     if (readError) throw new Error(readError.message);
-    if (after) parity &&= JSON.stringify((fetched as unknown as { displayed_reviews: unknown }).displayed_reviews) === JSON.stringify(computeDisplayedReviews(row));
+    if (after) parity &&= isDeepStrictEqual((fetched as unknown as { displayed_reviews: unknown }).displayed_reviews, computeDisplayedReviews(row));
   }
   durations.sort((a, b) => a - b);
   console.log(JSON.stringify({ mode: after ? 'after' : 'before', sample: rows.length,
