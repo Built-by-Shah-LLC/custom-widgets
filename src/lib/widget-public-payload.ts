@@ -18,6 +18,7 @@ export interface PublicReviewsPayload {
   config: Record<string, unknown>;
   business?: BusinessInfo;
   reviews: ApiReview[];
+  reviewsComplete?: boolean;
 }
 
 export interface PublicBeforeAfterPayload {
@@ -154,6 +155,15 @@ export function buildReviewsPayload(row: Record<string, unknown>): PublicReviews
     reviews: publicReviewList(row),
     ...(business ? { business } : {}),
   };
+}
+
+/** Keep a useful first drawer page for old bundles when badge preview is enabled. */
+export function badgePreviewPayload(payload: PublicReviewsPayload, enabled: boolean): PublicReviewsPayload {
+  if (!enabled || payload.config.widget_type !== 'google_reviews') return payload;
+  const perPage = payload.config.drawer_reviews_per_page ?? 10;
+  if (typeof perPage !== 'number' || !Number.isInteger(perPage) || perPage < 1) return payload;
+  if (payload.reviews.length <= perPage) return payload;
+  return { ...payload, reviews: payload.reviews.slice(0, perPage), reviewsComplete: false };
 }
 
 export function buildBeforeAfterPayload(

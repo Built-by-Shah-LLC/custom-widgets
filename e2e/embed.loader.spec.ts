@@ -14,6 +14,9 @@ const bundle = fs.readFileSync(
   path.resolve(process.cwd(), 'public/widget.js'),
   'utf8'
 );
+const preDev202Bundle = fs.readFileSync(
+  path.resolve(process.cwd(), 'e2e/fixtures/widget-pre-dev202.txt'), 'utf8'
+);
 
 function payload(id: string, kind: 'before-after' | 'form' = 'before-after') {
   if (kind === 'form') {
@@ -130,6 +133,39 @@ async function waitForMounts(page: import('@playwright/test').Page, count: numbe
 }
 
 test.describe('isolated widget loader', () => {
+  test('a pre-DEV-202 bundle displays a preview page and the full business count', async ({ page }) => {
+    let reviewRequests = 0;
+    await page.route('**/*', async (route) => {
+      const url = new URL(route.request().url());
+      if (url.pathname === '/widget.js') {
+        await route.fulfill({ status: 200, contentType: 'application/javascript', body: preDev202Bundle });
+      } else if (url.pathname === `/api/embeds/widget/${IDS.badge}/data.js`) {
+        const value = {
+          schemaVersion: 1, kind: 'reviews', reviewsComplete: false,
+          config: { id: IDS.badge, widget_type: 'google_reviews', drawer_reviews_per_page: 1 },
+          business: { name: 'Badge Shop', address: '', totalReviews: 127, averageRating: 5 },
+          reviews: [{ id: 'preview', authorName: 'Ada', rating: 5, text: 'Preview review', relativeTime: 'today', images: [] }],
+        };
+        await route.fulfill({ status: 200, contentType: 'application/javascript',
+          body: `window.__BBS_WIDGET_DATA_BY_ORIGIN__={${JSON.stringify(API_ORIGIN)}:{${JSON.stringify(IDS.badge)}:${JSON.stringify(value)}}};` });
+      } else if (url.pathname === `/api/v1/widgets/${IDS.badge}/reviews`) {
+        reviewRequests += 1;
+        await route.abort('blockedbyclient');
+      } else if (url.pathname === '/api/v1/widget-timing') {
+        await route.fulfill({ status: 204 });
+      } else {
+        await route.abort('blockedbyclient');
+      }
+    });
+    await page.setContent(`<div data-bbs-embed="${IDS.badge}"></div><script async src="${API_ORIGIN}/api/embeds/widget/${IDS.badge}/data.js"></script><script async src="${API_ORIGIN}/widget.js"></script>`);
+    await waitForMounts(page, 1);
+    const host = page.locator(`[data-bbs-embed="${IDS.badge}"]`);
+    await expect.poll(() => host.evaluate((node) => node.shadowRoot?.textContent?.includes('127 reviews'))).toBe(true);
+    await host.locator('[data-bbs-widget="reviews"]').click();
+    await expect.poll(() => host.evaluate((node) => node.shadowRoot?.textContent?.includes('Preview review'))).toBe(true);
+    expect(reviewRequests).toBe(0);
+  });
+
   test('keeps badge preview until interaction loads full reviews once', async ({ page }) => {
     let reviewRequests = 0;
     await page.route('**/*', async (route) => {
