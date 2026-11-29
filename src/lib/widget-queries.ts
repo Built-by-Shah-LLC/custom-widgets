@@ -23,4 +23,4 @@ export const WIDGET_SELECT = `id, business_id, widget_type, name, created_at, up
  businesses(name, place_id, address, total_reviews, average_rating)`;
 
 /** WIDGET_SELECT plus the cached reviews, used by the data.js bootstrap route. */
-export const WIDGET_SELECT_WITH_REVIEWS = `${WIDGET_SELECT}, cached_reviews`;
+export const WIDGET_SELECT_WITH_REVIEWS = `${WIDGET_SELECT}, displayed_reviews`;

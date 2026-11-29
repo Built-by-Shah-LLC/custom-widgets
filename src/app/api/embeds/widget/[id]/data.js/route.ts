@@ -100,6 +100,12 @@ export async function GET(
   }
 
   const [widgetResult, beforeAfterResult, formResult] = results;
+  if (widgetResult.data && widgetResult.data.displayed_reviews === null) {
+    const fallback = await supabase.from('widgets').select('cached_reviews')
+      .eq('id', id).maybeSingle();
+    if (fallback.error) return new NextResponse('Widget data unavailable', { status: 503, headers: noStoreHeaders() });
+    Object.assign(widgetResult.data, { cached_reviews: fallback.data?.cached_reviews });
+  }
   let payload:
     | ReturnType<typeof buildReviewsPayload>
     | ReturnType<typeof buildBeforeAfterPayload>

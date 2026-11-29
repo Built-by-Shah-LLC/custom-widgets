@@ -4,6 +4,7 @@ import { NO_STORE_HEADERS } from '@/lib/cache-headers';
 import { requireAdmin } from '@/lib/require-admin';
 import { mapReviewRow } from '@/lib/widget-mappers';
 import { jsonSaved, publishEmbedWidgets } from '@/lib/widget-publication';
+import { computeDisplayedReviews } from '@/lib/widget-public-payload';
 
 export const maxDuration = 60;
 
@@ -44,6 +45,7 @@ export async function POST(request: Request) {
   }
 
   body.cached_reviews = (reviewRows ?? []).map(mapReviewRow);
+  body.displayed_reviews = computeDisplayedReviews(body);
   body.last_synced_at = body.cached_reviews.length > 0 ? new Date().toISOString() : null;
 
   const { data, error } = await supabase

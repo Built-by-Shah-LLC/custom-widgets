@@ -120,7 +120,7 @@ export function publicFormRow(row: Record<string, unknown>): PublicFormConfig {
 
 export function publicWidgetRow(row: Record<string, unknown>): Record<string, unknown> {
   // `businesses` is represented once at the canonical top-level field below.
-  return withoutKeys(row, ['cached_reviews', 'businesses']);
+  return withoutKeys(row, ['cached_reviews', 'displayed_reviews', 'businesses']);
 }
 
 /**
@@ -129,6 +129,14 @@ export function publicWidgetRow(row: Record<string, unknown>): Record<string, un
  * applies the widget's current rules and returns only the displayed slice.
  */
 export function publicReviewList(row: Record<string, unknown>): ApiReview[] {
+  if (Array.isArray(row.displayed_reviews)) {
+    return row.displayed_reviews.map((review) => mapReviewRow(review as ReviewRowLike));
+  }
+  return computeDisplayedReviews(row);
+}
+
+/** Compute the write-time snapshot with the same rules as the legacy reader. */
+export function computeDisplayedReviews(row: Record<string, unknown>): ApiReview[] {
   const cachedReviews = Array.isArray(row.cached_reviews) ? row.cached_reviews : [];
   const config = configFromDbRow(row);
   return selectDisplayedReviews(

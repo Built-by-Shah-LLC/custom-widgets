@@ -12,6 +12,7 @@ import {
   publicWidgetUnavailable,
 } from '@/lib/public-widget-access';
 import { deletedResponse, jsonSaved, publishEmbedWidgets } from '@/lib/widget-publication';
+import { computeDisplayedReviews } from '@/lib/widget-public-payload';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -56,6 +57,8 @@ export async function PATCH(
   // re-point a widget at a different business)
   delete body.id;
   delete body.created_at;
+  delete body.cached_reviews;
+  delete body.displayed_reviews;
 
   // When (re)assigning a business, refresh the cached reviews so embeds
   // don't keep serving the previous business's reviews. The canonical
@@ -68,6 +71,12 @@ export async function PATCH(
 
     body.cached_reviews = (reviewRows ?? []).map(mapReviewRow);
   }
+
+  const { data: previous, error: previousError } = await supabase.from('widgets')
+    .select('cached_reviews, min_rating, excluded_review_ids, image_filtering, sort_by, max_reviews')
+    .eq('id', id).single();
+  if (previousError || !previous) return NextResponse.json({ error: 'Update failed' }, { status: 500 });
+  body.displayed_reviews = computeDisplayedReviews({ ...previous, ...body });
 
   const { data, error } = await supabase
     .from('widgets')
