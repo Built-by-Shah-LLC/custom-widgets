@@ -9,10 +9,12 @@ The existing `cached_reviews` column remains intact. Public reads use `displayed
 - Production had 255 review widgets and no `displayed_reviews` column before migration.
 - The nullable JSONB column was added on 29 November 2026. The pre-existing application continued serving `cached_reviews`.
 - Dry-run backfill counted 255 rows; the production backfill updated 255 rows.
+- Full post-backfill verification recomputed all 255 widgets from `cached_reviews`: zero mismatches and zero null displayed selections.
 - Ten large sampled rows had 2,520,487 bytes of `cached_reviews` JSON and 347,367 bytes of displayed review JSON, an 86% reduction. Deep comparison after backfill matched the legacy selection for all ten.
 - Warm Supabase REST sample, ten reads from this machine: cached read median 702 ms; displayed read median 261 ms. This includes client network time and is not a Vercel function duration measurement.
 - Production `data.js` baseline, ten large-widget uncached requests from this machine before code deployment: median 1,406 ms, maximum 1,790 ms, 376,916 total response bytes. All ten reported Vercel `MISS`. Per-widget hashes and durations are in `DEV-199-before.json`.
 - Authenticated Vercel preview matched production review lists, business counts, and configuration for one badge and one carousel.
+- The latest preview deployment's resource view places `/api/embeds/widget/[id]/data.js` in `HND1`.
 
 ## Registered-site baseline
 
@@ -24,8 +26,8 @@ Supabase uses `ap-northeast-1` (Tokyo). The `custom-widgets` Vercel project was 
 
 ## Required release checks
 
-- [ ] Confirm new preview deployment and function region.
-- [ ] Compare preview output against production for representative badge and carousel widgets.
+- [x] Confirm new preview deployment and function region.
+- [x] Compare preview output against production for representative badge and carousel widgets.
 - [ ] Merge and confirm production deployment.
 - [ ] Run `npm run test:e2e:canary` against production.
 - [ ] Recheck all 75 previously embedded, reachable registered `/main` pages and their 375 widget bootstraps.
