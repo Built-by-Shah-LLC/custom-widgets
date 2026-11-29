@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { BusinessInfo, Review } from '@/lib/reviews-data';
 import type { WidgetConfig } from '@/lib/widget-config';
 import { configFromDbRow } from '@/lib/widget-config';
@@ -13,6 +13,7 @@ export interface ReviewEmbedData {
   business: BusinessInfo | undefined;
   reviews: Review[] | undefined;
   failed: boolean;
+  loadFullReviews: () => void;
 }
 
 export function useReviewEmbedData(
@@ -35,6 +36,22 @@ export function useReviewEmbedData(
     initial ? mapReviewsToClient(initial.reviews) : undefined
   );
   const [failed, setFailed] = useState(false);
+  const fullReviewsRequested = useRef(false);
+  const fullReviewsPending = useRef(false);
+
+  const loadFullReviews = useCallback(() => {
+    if (initial?.reviewsComplete !== false || fullReviewsRequested.current || fullReviewsPending.current) return;
+    fullReviewsPending.current = true;
+    void getWidgetReviews(widgetId, apiOrigin)
+      .then((data) => {
+        setReviews(mapReviewsToClient(data.reviews));
+        fullReviewsRequested.current = true;
+      })
+      .catch((error) => {
+        console.warn(`[custom-widgets] Failed to load reviews for ${widgetId}:`, error);
+      })
+      .finally(() => { fullReviewsPending.current = false; });
+  }, [apiOrigin, initial, widgetId]);
 
   useEffect(() => {
     if (initial) return;
@@ -73,5 +90,5 @@ export function useReviewEmbedData(
     };
   }, [apiOrigin, initial, widgetId]);
 
-  return { config, business, reviews, failed };
+  return { config, business, reviews, failed, loadFullReviews };
 }
