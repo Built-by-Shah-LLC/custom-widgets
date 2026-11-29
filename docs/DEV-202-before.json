@@ -1,0 +1,15 @@
+{
+  "measuredAt": "2026-11-29T04:33:53.854Z",
+  "domain": "online.garysautocollisioncenter.com",
+  "measurements": [
+    {
+      "id": "61f50dfc-7141-4d22-af42-e7618638e6f9",
+      "reviews": 40,
+      "perPage": 10,
+      "complete": true,
+      "rawBytes": 23377,
+      "gzipBytes": 8494,
+      "brotliBytes": 7236
+    }
+  ]
+}

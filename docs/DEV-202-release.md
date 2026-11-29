@@ -7,6 +7,7 @@
 - Production `data.js` payloads were unchanged in this release. All three script URLs (`/widget.js`, `/api/embeds/widget.js`, and historical hashed aliases) returned the new bundle with `Cache-Control: public, max-age=0, must-revalidate` and age 0 on verification.
 - Full lint passed with five pre-existing warnings. Unit suite: 186 passed, one skipped. Loader E2E: four passed. Webpack production build passed. The local E2E harness was skipped by its environment guard.
 - Registered-site audit after deployment: 83 allowed domains, 76 reachable `/main` pages, 75 with widget embeds, and zero failed bootstrap requests across 673 references (including duplicate placements). The seven unavailable `/main` pages and one reachable page without embeds were pre-existing.
+- Representative live badge baseline on `online.garysautocollisioncenter.com/main`: 40 reviews sent for a 10-review drawer page; `data.js` was 23,377 raw bytes, 8,494 gzip bytes, and 7,236 brotli bytes. The exact sample is in `DEV-202-before.json`.
 
 ## Phase B gate
 
