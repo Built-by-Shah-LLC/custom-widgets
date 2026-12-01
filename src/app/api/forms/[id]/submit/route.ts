@@ -10,6 +10,7 @@ import {
 import { NO_STORE_HEADERS } from '@/lib/cache-headers';
 import * as formConfig from '@/lib/form-config';
 import { clientIp, createRateLimiter } from '@/lib/rate-limit';
+import { formWidgetsEnabled } from '@/lib/form-widgets-enabled';
 
 export const dynamic = 'force-dynamic';
 
@@ -57,6 +58,7 @@ function clampString(value: unknown, max: number): string {
  * delivering to a webhook / email per the row's settings.
  */
 export async function OPTIONS(request: Request) {
+  if (!formWidgetsEnabled()) return NextResponse.json({ error: 'Not found' }, { status: 404, headers: NO_STORE_HEADERS });
   let allowedDomains: string[];
   try {
     allowedDomains = await getAllowedDomains();
@@ -81,6 +83,7 @@ export async function POST(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  if (!formWidgetsEnabled()) return NextResponse.json({ error: 'Not found' }, { status: 404, headers: NO_STORE_HEADERS });
   const { id } = await params;
 
   const headers = (allowed: boolean) => corsHeaders(request, allowed);

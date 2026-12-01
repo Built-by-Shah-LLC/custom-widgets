@@ -16,6 +16,7 @@ import {
   safeJsString,
 } from '@/lib/widget-public-payload';
 import { WIDGET_NO_STORE_HEADERS, publicWidgetDataHeaders } from '@/lib/cache-headers';
+import { formWidgetsEnabled } from '@/lib/form-widgets-enabled';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -67,11 +68,9 @@ export async function GET(
       .select('*')
       .eq('id', id)
       .maybeSingle(),
-    supabase
-      .from('form_widgets')
-      .select('*')
-      .eq('id', id)
-      .maybeSingle(),
+    formWidgetsEnabled()
+      ? supabase.from('form_widgets').select('*').eq('id', id).maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
   ]);
 
   let allowedDomains: string[];

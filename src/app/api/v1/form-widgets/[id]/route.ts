@@ -3,6 +3,7 @@ import { supabase } from '@/lib/db';
 import { NO_STORE_HEADERS, cachedPublicJsonHeaders } from '@/lib/cache-headers';
 import { publicFormResponse } from '@/lib/widget-public-payload';
 import { requireAdmin } from '@/lib/require-admin';
+import { formWidgetsEnabled } from '@/lib/form-widgets-enabled';
 import {
   publicWidgetNotFound,
   publicWidgetPreflight,
@@ -15,6 +16,7 @@ export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
 export function OPTIONS(request: Request) {
+  if (!formWidgetsEnabled()) return NextResponse.json({ error: 'Not found' }, { status: 404, headers: NO_STORE_HEADERS });
   return publicWidgetPreflight(request);
 }
 
@@ -42,6 +44,8 @@ export async function GET(
     }
     return NextResponse.json(data, { headers: NO_STORE_HEADERS });
   }
+
+  if (!formWidgetsEnabled()) return NextResponse.json({ error: 'Not found' }, { status: 404, headers: NO_STORE_HEADERS });
 
   const access = await publicWidgetReadAccess(request);
   if (!access.ok) return access.response;

@@ -1,11 +1,13 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 
-const preview = vi.hoisted(() => ({ enabled: [] as boolean[] }));
+const preview = vi.hoisted(() => ({ enabled: [] as boolean[], tables: [] as string[] }));
 
 vi.mock('@/lib/db', () => ({
   supabase: {
-    from: (table: string) => ({
+    from: (table: string) => {
+      preview.tables.push(table);
+      return ({
       select: () => ({
         eq: () => ({
           maybeSingle: async () => ({
@@ -14,7 +16,8 @@ vi.mock('@/lib/db', () => ({
           }),
         }),
       }),
-    }),
+      });
+    },
   },
 }));
 vi.mock('@/lib/domain-utils', () => ({
@@ -43,6 +46,12 @@ const params = { params: Promise.resolve({ id }) };
 const request = (headers: Record<string, string> = {}) => new Request(url, { headers });
 
 describe('data.js conditional responses', () => {
+  it('does not query form rows while the feature is disabled', async () => {
+    delete process.env.FORM_WIDGETS_ENABLED;
+    preview.tables.length = 0;
+    await GET(request(), params);
+    expect(preview.tables).not.toContain('form_widgets');
+  });
   it('keeps badge previews disabled unless the server flag is true', async () => {
     delete process.env.DEV_202_BADGE_PREVIEW_ENABLED;
     preview.enabled.length = 0;
