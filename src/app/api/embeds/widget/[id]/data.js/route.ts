@@ -12,6 +12,7 @@ import {
   buildBeforeAfterPayload,
   buildFormPayload,
   buildReviewsPayload,
+  badgePreviewPayload,
   safeJsString,
 } from '@/lib/widget-public-payload';
 import { WIDGET_NO_STORE_HEADERS, publicWidgetDataHeaders } from '@/lib/cache-headers';
@@ -112,7 +113,10 @@ export async function GET(
     | ReturnType<typeof buildFormPayload>;
 
   if (!widgetResult.error && widgetResult.data) {
-    payload = buildReviewsPayload(widgetResult.data as Record<string, unknown>);
+    payload = badgePreviewPayload(
+      buildReviewsPayload(widgetResult.data as Record<string, unknown>),
+      process.env.DEV_202_BADGE_PREVIEW_ENABLED === 'true'
+    );
   } else if (!beforeAfterResult.error && beforeAfterResult.data) {
     payload = buildBeforeAfterPayload(
       beforeAfterResult.data as Record<string, unknown>

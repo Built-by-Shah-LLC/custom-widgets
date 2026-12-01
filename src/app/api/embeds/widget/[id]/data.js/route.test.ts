@@ -1,6 +1,8 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 
+const preview = vi.hoisted(() => ({ enabled: [] as boolean[] }));
+
 vi.mock('@/lib/db', () => ({
   supabase: {
     from: (table: string) => ({
@@ -24,6 +26,10 @@ vi.mock('@/lib/domain-utils', () => ({
 }));
 vi.mock('@/lib/widget-public-payload', () => ({
   buildReviewsPayload: () => ({ kind: 'reviews', value: 'current' }),
+  badgePreviewPayload: (payload: unknown, enabled: boolean) => {
+    preview.enabled.push(enabled);
+    return payload;
+  },
   buildBeforeAfterPayload: vi.fn(),
   buildFormPayload: vi.fn(),
   safeJsString: (value: unknown) => JSON.stringify(value),
@@ -37,6 +43,19 @@ const params = { params: Promise.resolve({ id }) };
 const request = (headers: Record<string, string> = {}) => new Request(url, { headers });
 
 describe('data.js conditional responses', () => {
+  it('keeps badge previews disabled unless the server flag is true', async () => {
+    delete process.env.DEV_202_BADGE_PREVIEW_ENABLED;
+    preview.enabled.length = 0;
+    await GET(request(), params);
+    expect(preview.enabled.at(-1)).toBe(false);
+    process.env.DEV_202_BADGE_PREVIEW_ENABLED = 'true';
+    try {
+      await GET(request(), params);
+      expect(preview.enabled.at(-1)).toBe(true);
+    } finally {
+      delete process.env.DEV_202_BADGE_PREVIEW_ENABLED;
+    }
+  });
   it('returns a strong body ETag and an empty 304 for an allowed caller', async () => {
     const headers = { Referer: 'https://client.example/main' };
     const first = await GET(request(headers), params);

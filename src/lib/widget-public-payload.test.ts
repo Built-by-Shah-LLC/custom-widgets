@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { computeScriptDisplayedReviews } from '../../scripts/displayed-reviews.mjs';
 import {
+  badgePreviewPayload,
   buildFormPayload,
   buildReviewsPayload,
   computeDisplayedReviews,
@@ -10,6 +11,21 @@ import {
 } from './widget-public-payload';
 
 describe('public widget payloads', () => {
+  it('previews only badges when enabled and preserves a useful first page', () => {
+    const reviews = Array.from({ length: 12 }, (_, index) => ({
+      id: `review-${index}`, authorName: 'Ada', rating: 5, text: 'Great', relativeTime: 'today', images: [],
+    }));
+    const badge = buildReviewsPayload({ id: 'badge', widget_type: 'google_reviews',
+      drawer_reviews_per_page: 5, displayed_reviews: reviews,
+      businesses: { name: 'Shop', total_reviews: 127, average_rating: 5 } });
+    expect(badgePreviewPayload(badge, false)).toEqual(badge);
+    const preview = badgePreviewPayload(badge, true);
+    expect(preview.reviews.map((review) => review.id)).toEqual(['review-0', 'review-1', 'review-2', 'review-3', 'review-4']);
+    expect(preview.reviewsComplete).toBe(false);
+    expect(preview.business?.totalReviews).toBe(127);
+    expect(badgePreviewPayload({ ...badge, config: { ...badge.config, widget_type: 'google_reviews_carousel' } }, true)).toEqual({ ...badge, config: { ...badge.config, widget_type: 'google_reviews_carousel' } });
+    expect(badgePreviewPayload({ ...badge, config: { ...badge.config, drawer_reviews_per_page: 0 } }, true)).toEqual({ ...badge, config: { ...badge.config, drawer_reviews_per_page: 0 } });
+  });
   it('maps business metrics once and emits reviews only at the canonical top level', () => {
     const payload = buildReviewsPayload({
       id: 'widget-1',
