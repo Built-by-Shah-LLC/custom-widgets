@@ -17,15 +17,18 @@ function ImageOrPlaceholder({
   url,
   alt,
   static: isStatic = false,
+  loadImage = true,
 }: {
   url: string;
   alt: string;
   /** Render in normal flow (aspect_ratio 'auto') so the image sets the height. */
   static?: boolean;
+  loadImage?: boolean;
 }) {
-  if (!url) {
+  if (!url || !loadImage) {
     return (
       <div
+        aria-hidden={!!url}
         style={
           isStatic
             ? {
@@ -49,7 +52,7 @@ function ImageOrPlaceholder({
             }
         }
       >
-        {alt} image
+        {!url && `${alt} image`}
       </div>
     );
   }
@@ -58,6 +61,7 @@ function ImageOrPlaceholder({
       src={url}
       alt={alt}
       draggable={false}
+      decoding="async"
       style={
         isStatic
           ? { width: '100%', height: 'auto', display: 'block' }
@@ -97,9 +101,32 @@ export function BeforeAfterWidget({
   const [position, setPosition] = useState(config.sliderPosition);
   const [isAutoAnimating, setIsAutoAnimating] = useState(false);
   const [animationStarted, setAnimationStarted] = useState(false);
+  const [imagesInRange, setImagesInRange] = useState(false);
   const draggingRef = useRef(false);
   const animationRunRef = useRef(0);
   const hasPlayedRef = useRef(false);
+
+  // Auto-ratio images establish the widget's height; fixed-ratio sliders can
+  // wait for the viewport because their height is already reserved.
+  useEffect(() => {
+    if (config.aspectRatio === 'auto' || imagesInRange) return;
+    const element = containerRef.current;
+    if (!element) return;
+    if (!('IntersectionObserver' in window)) {
+      const fallback = globalThis.setTimeout(() => setImagesInRange(true), 0);
+      return () => globalThis.clearTimeout(fallback);
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        setImagesInRange(true);
+        observer.disconnect();
+      }
+    }, { rootMargin: '600px 0px' });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [config.aspectRatio, imagesInRange]);
+
+  const loadImages = config.aspectRatio === 'auto' || imagesInRange;
 
   useEffect(() => {
     if (!config.autoSlide) {
@@ -175,20 +202,13 @@ export function BeforeAfterWidget({
     setPosition(clamp(((clientX - rect.left) / rect.width) * 100));
   }, []);
 
-  const startDrag = useCallback(
-    (clientX: number) => {
-      draggingRef.current = true;
-      moveTo(clientX);
-    },
-    [moveTo]
-  );
-
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     // Tap/drag anywhere on the image moves the slider. With capture touch
     // mode off, vertical touch scrolling still works (touch-action: pan-y).
     animationRunRef.current += 1;
     setIsAutoAnimating(false);
-    startDrag(e.clientX);
+    draggingRef.current = true;
+    moveTo(e.clientX);
     try {
       // Synthetic/test pointer events may lack an active pointer id.
       e.currentTarget.setPointerCapture(e.pointerId);
@@ -203,6 +223,15 @@ export function BeforeAfterWidget({
 
   const endDrag = () => {
     draggingRef.current = false;
+  };
+
+  const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+    e.preventDefault();
+    animationRunRef.current += 1;
+    setIsAutoAnimating(false);
+    setPosition(current => e.key === 'Home' ? 0 : e.key === 'End' ? 100 :
+      clamp(current + (e.key === 'ArrowLeft' ? -1 : 1)));
   };
 
   const fontFamily = resolveFontFamily(config.fontFamily);
@@ -251,10 +280,17 @@ export function BeforeAfterWidget({
       <div
         ref={containerRef}
         data-bbs-slider
+        role="slider"
+        tabIndex={0}
+        aria-label="Before and after comparison"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(position)}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
+        onKeyDown={onKeyDown}
         style={{
           position: 'relative',
           width: '100%',
@@ -271,6 +307,7 @@ export function BeforeAfterWidget({
           url={config.afterImageUrl}
           alt="After"
           static={config.aspectRatio === 'auto'}
+          loadImage={loadImages}
         />
 
         {/* Before image, clipped to the slider position */}
@@ -283,7 +320,7 @@ export function BeforeAfterWidget({
             zIndex: 1,
           }}
         >
-          <ImageOrPlaceholder url={config.beforeImageUrl} alt="Before" />
+          <ImageOrPlaceholder url={config.beforeImageUrl} alt="Before" loadImage={loadImages} />
         </div>
 
         {/* Divider line + handle */}
