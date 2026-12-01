@@ -198,6 +198,7 @@ step 1:
 
 ```html
 <!-- BuiltByShah Widget Embed -->
+<link rel="preconnect" href="https://builtbyshahwidgets.com">
 <div data-bbs-embed="WIDGET_ID_HERE"></div>
 <script async src="https://builtbyshahwidgets.com/api/embeds/widget/WIDGET_ID_HERE/data.js"></script>
 <script async src="https://builtbyshahwidgets.com/api/embeds/widget.js"></script>
@@ -214,6 +215,16 @@ an already-pasted blocking tag to `async` is an optional one-time client-page
 improvement. Serving new JavaScript cannot change that tag's HTML behavior.
 
 Notes:
+- The optional preconnect opens the widget connection early. Leave off
+  `crossorigin` so classic no-CORS scripts reuse it. Existing snippets still work.
+- Release canary: set `E2E_CANARY_URL=https://embed-site-seven.vercel.app` and
+  `E2E_ALLOW_LIVE_CANARY=true`, then run `npm run test:e2e:canary`. This selects
+  the read-only fixture explicitly; production mutation guards remain in force.
+- Carousels mount the active page and adjacent pages only. Height holds the
+  maximum seen for the current layout; encountering a taller page can grow it,
+  but returning to shorter pages does not shrink it. Resize/config/data changes
+  reset the baseline. Adjacent navigation animates; wraparound and distant dot
+  jumps switch directly to avoid showing empty intermediate pages.
 - One `widget.js` script tag per page is enough, even with multiple embed divs.
 - Keep the generated data-first tag order. If a renderer runs before the parser
   reaches a later data tag, it may request data itself and the later tag can

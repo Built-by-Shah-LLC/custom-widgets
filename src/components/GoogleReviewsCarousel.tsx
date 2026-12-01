@@ -45,6 +45,7 @@ export function GoogleReviewsCarousel({
   disableResponsive = false,
   apiOrigin = '',
   widgetId,
+  initialViewportWidth = null,
 }: {
   config: WidgetConfig;
   business?: BusinessInfo;
@@ -53,12 +54,16 @@ export function GoogleReviewsCarousel({
   disableResponsive?: boolean;
   apiOrigin?: string;
   widgetId?: string;
+  /** Client-only embeds know the viewport before their first render. */
+  initialViewportWidth?: number | null;
 }) {
-  const [page, setPage] = useState(0);
+  const [navigation, setNavigation] = useState({ page: 0, animate: false });
+  const page = navigation.page;
   const [lightbox, setLightbox] = useState<{ images: string[]; index: number; reviewId: string } | null>(null);
   const slideRefs = useRef<(HTMLDivElement | null)[]>([]);
   const [viewportHeight, setViewportHeight] = useState<number | null>(null);
-  const [viewportWidth, setViewportWidth] = useState<number | null>(null);
+  const [viewportWidth, setViewportWidth] = useState<number | null>(initialViewportWidth);
+  const maxHeight = useRef(0);
 
   const filtered = useMemo(
     () => selectDisplayedReviews(reviews, config),
@@ -87,10 +92,18 @@ export function GoogleReviewsCarousel({
     return { pages, pageCount, currentPage };
   }, [filtered, perSlide, page]);
 
+  const goToPage = (next: number) => setNavigation({
+    page: next, animate: Math.abs(next - currentPage) === 1,
+  });
+
   useEffect(() => {
     if (!config.carouselAutoplay || pageCount <= 1) return;
     const timer = setInterval(() => {
-      setPage((p) => (p + 1) % pageCount);
+      setNavigation(({ page }) => {
+        const current = Math.min(page, pageCount - 1);
+        const next = (current + 1) % pageCount;
+        return { page: next, animate: next === current + 1 };
+      });
     }, 4000);
     return () => clearInterval(timer);
   }, [config.carouselAutoplay, pageCount]);
@@ -98,24 +111,39 @@ export function GoogleReviewsCarousel({
   // Track the viewport width so the per-slide count can adapt to screen size.
   useEffect(() => {
     const update = () => setViewportWidth(window.innerWidth);
-    update();
+    // Next previews retain a hydration-safe initial value. Client-only embeds
+    // already received the correct width and need no correction render.
+    if (initialViewportWidth == null) update();
     window.addEventListener('resize', update);
     return () => window.removeEventListener('resize', update);
-  }, []);
+  }, [initialViewportWidth]);
 
-  // Pin the viewport to the tallest slide's height so the pagination below
-  // never moves when navigating between short and tall slides.
+  // A layout/data change starts a new height baseline. Within that layout,
+  // pagination can grow for a newly encountered taller page, but never shrinks.
   useEffect(() => {
-    const els = slideRefs.current.filter((el): el is HTMLDivElement => el !== null);
+    maxHeight.current = 0;
+  }, [config, reviews, viewportWidth]);
+
+  useEffect(() => {
+    const els = slideRefs.current.filter((el, i): el is HTMLDivElement =>
+      el !== null && Math.abs(i - currentPage) <= 1);
     if (els.length === 0) return;
-    const update = () => {
-      setViewportHeight(Math.max(...els.map((el) => el.offsetHeight)));
+    const holdHeight = (height: number) => {
+      if (height <= 0) return; // Hidden host sections are measured when revealed.
+      maxHeight.current = Math.max(maxHeight.current, Math.ceil(height));
+      setViewportHeight(maxHeight.current);
     };
-    update();
-    const ro = new ResizeObserver(update);
+    // Read only the rendered pages once on navigation/layout changes. Observer
+    // entries supply later image/font/reveal sizes without rereading every slide.
+    holdHeight(Math.max(...els.map((el) => el.offsetHeight)));
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(entries => {
+      holdHeight(Math.max(...entries.map(entry =>
+        entry.borderBoxSize?.[0]?.blockSize ?? entry.target.getBoundingClientRect().height)));
+    });
     els.forEach((el) => ro.observe(el));
     return () => ro.disconnect();
-  }, [config, reviews, pageCount]);
+  }, [config, reviews, viewportWidth, currentPage, pageCount]);
 
   const primary = config.starColor;
   const textColor = config.textColor;
@@ -155,7 +183,7 @@ export function GoogleReviewsCarousel({
   };
 
   const renderCard = (review: Review, loadImagesEagerly: boolean) => (
-    <div key={review.id} style={cardStyle}>
+    <div key={review.id} data-carousel-review={review.id} style={cardStyle}>
       {/* Author */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
         {config.drawerShowAuthorPhotos &&
@@ -384,12 +412,16 @@ export function GoogleReviewsCarousel({
             // stretching all slides to the tallest one.
             alignItems: 'flex-start',
             transform: `translateX(-${currentPage * 100}%)`,
-            transition: 'transform 0.35s ease-in-out',
+            // Skip long jumps/wraparound rather than animating across unmounted pages.
+            transition: navigation.animate ? 'transform 0.35s ease-in-out' : 'none',
           }}
         >
           {pages.map((pageReviews, i) => (
             <div
               key={i}
+              data-carousel-page={i}
+              aria-hidden={i !== currentPage}
+              inert={i !== currentPage}
               ref={(el) => {
                 slideRefs.current[i] = el;
               }}
@@ -407,7 +439,8 @@ export function GoogleReviewsCarousel({
                 boxSizing: 'border-box',
               }}
             >
-              {pageReviews.map((review) => renderCard(review, i === currentPage))}
+              {Math.abs(i - currentPage) <= 1 &&
+                pageReviews.map((review) => renderCard(review, i === currentPage))}
             </div>
           ))}
         </div>
@@ -427,7 +460,7 @@ export function GoogleReviewsCarousel({
         >
           <button
             type="button"
-            onClick={() => setPage((currentPage - 1 + pageCount) % pageCount)}
+            onClick={() => goToPage((currentPage - 1 + pageCount) % pageCount)}
             style={arrowStyle}
             aria-label="Previous reviews"
           >
@@ -458,7 +491,7 @@ export function GoogleReviewsCarousel({
                 key={i}
                 type="button"
                 className="ui-control"
-                onClick={() => setPage(i)}
+                onClick={() => goToPage(i)}
                 aria-label={`Go to slide ${i + 1}`}
                 style={{
                   width: '8px',
@@ -476,7 +509,7 @@ export function GoogleReviewsCarousel({
           )}
           <button
             type="button"
-            onClick={() => setPage((currentPage + 1) % pageCount)}
+            onClick={() => goToPage((currentPage + 1) % pageCount)}
             style={arrowStyle}
             aria-label="Next reviews"
           >
