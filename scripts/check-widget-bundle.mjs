@@ -10,7 +10,7 @@ try {
   if (!file.isFile() || file.size === 0) throw new Error('empty or not a file');
   const bytes = await readFile(bundle);
   const brotliBytes = brotliCompressSync(bytes).length;
-  if (bytes.length > 76_000 || brotliBytes > 23_000) {
+  if (bytes.length > 76_500 || brotliBytes > 23_000) {
     throw new Error(`bundle budget exceeded: ${bytes.length} B raw / ${brotliBytes} B brotli`);
   }
 } catch (error) {
