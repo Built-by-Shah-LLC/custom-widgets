@@ -98,6 +98,15 @@ describe('E2E environment guard', () => {
     ).toMatch(/known|production/i);
   });
 
+  it('allows only an explicitly opted-in live read-only canary', () => {
+    const live = { E2E_CANARY_URL: 'https://embed-site-seven.vercel.app', E2E_ALLOW_LIVE_CANARY: 'true' };
+    expect(validateE2EEnvironment({ ...live, E2E_ALLOW_LIVE_CANARY: undefined }, 'canary')).toMatch(/known/i);
+    expect(validateE2EEnvironment(live, 'canary')).toBeNull();
+    expect(validateE2EEnvironment({ ...live, E2E_CANARY_URL: 'https://builtbyshahwidgets.com' }, 'canary')).toMatch(/known/i);
+    expect(validateE2EEnvironment(live, 'mutation')).toMatch(/dedicated/i);
+    expect(validateE2EEnvironment({ ...isolated, ...live, E2E_BASE_URL: live.E2E_CANARY_URL }, 'mutation')).not.toBeNull();
+  });
+
   it('matches wildcard Playwright selectors against guarded projects', () => {
     expect(projectSelectorMatches('mut*', 'mutation')).toBe(true);
     expect(projectSelectorMatches('*', 'canary')).toBe(true);

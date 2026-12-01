@@ -95,6 +95,7 @@ const widgetTypeMeta: Record<
 function buildEmbedCode(id: string) {
   return [
     '<!-- BuiltByShah Widget Embed -->',
+    `<link rel="preconnect" href="${window.location.origin}">`,
     `<div data-bbs-embed="${id}"></div>`,
     // Both scripts are async classic scripts. The runtime coordinates either
     // execution order and mounts each placeholder as soon as its own data and

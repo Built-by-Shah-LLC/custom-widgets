@@ -30,6 +30,7 @@ export function GoogleReviewsCarouselEmbed({
       business={business}
       reviews={reviews}
       apiOrigin={apiOrigin}
+      initialViewportWidth={typeof window === 'undefined' ? null : window.innerWidth}
     />
   );
 }

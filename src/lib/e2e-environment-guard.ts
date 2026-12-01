@@ -25,6 +25,7 @@ export interface E2EEnvironment {
   E2E_BASE_URL?: string;
   E2E_ALLOWED_BASE_URLS?: string;
   E2E_CANARY_URL?: string;
+  E2E_ALLOW_LIVE_CANARY?: string;
   E2E_SKIP_WEBSERVER?: string;
   SUPABASE_URL?: string;
   SUPABASE_ANON_KEY?: string;
@@ -120,7 +121,11 @@ export function validateE2EEnvironment(
     } catch {
       return 'E2E_CANARY_URL must be a valid HTTP(S) URL.';
     }
-    if (KNOWN_PRODUCTION_HOSTS.has(canaryHost)) {
+    // The dedicated read-only fixture may be selected explicitly for release
+    // verification. This opt-in never applies to app hosts or mutation suites.
+    const explicitLiveCanary = canaryHost === 'embed-site-seven.vercel.app' &&
+      env.E2E_ALLOW_LIVE_CANARY === 'true';
+    if (KNOWN_PRODUCTION_HOSTS.has(canaryHost) && !explicitLiveCanary) {
       return 'Known production/canary serving aliases are not allowed as implicit test targets.';
     }
     return null;
