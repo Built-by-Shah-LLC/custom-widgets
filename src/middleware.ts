@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 import { getSupabaseAnonKey, getSupabaseUrl } from '@/lib/supabase/env';
+import { formWidgetsEnabled } from '@/lib/form-widgets-enabled';
 
 /** Embed script + bootstrap data — no session required. */
 function isPublicEmbedPath(pathname: string, method: string): boolean {
@@ -42,8 +43,8 @@ function isPublicEmbedDataApi(pathname: string, method: string): boolean {
     /^\/api\/v1\/widgets\/[^/]+$/.test(pathname) ||
     /^\/api\/v1\/widgets\/[^/]+\/reviews$/.test(pathname) ||
     /^\/api\/v1\/before-after-widgets\/[^/]+$/.test(pathname) ||
-    /^\/api\/v1\/form-widgets\/[^/]+$/.test(pathname) ||
-    /^\/api\/forms\/[^/]+\/submit$/.test(pathname)
+    (formWidgetsEnabled() && /^\/api\/v1\/form-widgets\/[^/]+$/.test(pathname)) ||
+    (formWidgetsEnabled() && /^\/api\/forms\/[^/]+\/submit$/.test(pathname))
   );
 }
 
@@ -53,7 +54,7 @@ function isPublicEmbedDataApi(pathname: string, method: string): boolean {
  */
 function isPublicFormSubmit(pathname: string, method: string): boolean {
   return (
-    method.toUpperCase() === 'POST' &&
+    formWidgetsEnabled() && method.toUpperCase() === 'POST' &&
     /^\/api\/forms\/[^/]+\/submit$/.test(pathname)
   );
 }
@@ -61,6 +62,14 @@ function isPublicFormSubmit(pathname: string, method: string): boolean {
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const method = request.method;
+
+  const formSubmit = /^\/api\/forms\/[^/]+\/submit$/.test(pathname);
+  const publicFormRead = /^\/api\/v1\/form-widgets\/[^/]+$/.test(pathname) &&
+    request.nextUrl.searchParams.get('view') !== 'admin' &&
+    ['GET', 'HEAD', 'OPTIONS'].includes(method.toUpperCase());
+  if (!formWidgetsEnabled() && (formSubmit || publicFormRead)) {
+    return NextResponse.json({ error: 'Not found' }, { status: 404, headers: { 'Cache-Control': 'no-store' } });
+  }
 
   // Public embed reads must not pay the session refresh/auth setup cost. The
   // route handlers still perform origin admission and method validation.
