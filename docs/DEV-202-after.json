@@ -1,0 +1,16 @@
+{
+  "measuredAt": "2026-12-01T07:27:29.565Z",
+  "domain": "online.garysautocollisioncenter.com",
+  "apiOrigin": "https://builtbyshahwidgets.com",
+  "measurements": [
+    {
+      "id": "61f50dfc-7141-4d22-af42-e7618638e6f9",
+      "reviews": 10,
+      "perPage": 10,
+      "complete": false,
+      "rawBytes": 10438,
+      "gzipBytes": 4113,
+      "brotliBytes": 3489
+    }
+  ]
+}
