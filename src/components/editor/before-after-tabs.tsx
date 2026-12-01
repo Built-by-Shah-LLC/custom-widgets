@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react';
 import type { BeforeAfterConfig } from '@/lib/before-after-config';
+import { prepareBeforeAfterImage } from '@/lib/prepare-before-after-image';
 import { Input as KitInput } from '@/components/ui';
 import {
   Card,
@@ -41,18 +42,24 @@ function ImageField({
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState('');
 
   const upload = async (file: File) => {
     setUploading(true);
+    setUploadError('');
     try {
+      const prepared = await prepareBeforeAfterImage(file);
       const form = new FormData();
-      form.append('file', file);
+      form.append('file', prepared.file);
       const res = await fetch('/api/v1/uploads', { method: 'POST', body: form });
-      if (!res.ok) throw new Error(await res.text());
+      if (!res.ok) {
+        const body = await res.json().catch(() => null) as { error?: string; message?: string } | null;
+        throw new Error(body?.message ?? body?.error ?? 'Upload failed');
+      }
       const { url: publicUrl } = await res.json();
       onChange(publicUrl);
     } catch (err) {
-      alert(`Upload failed: ${err instanceof Error ? err.message : 'unknown error'}`);
+      setUploadError(err instanceof Error ? err.message : 'Upload failed');
     } finally {
       setUploading(false);
       if (fileRef.current) fileRef.current.value = '';
@@ -95,6 +102,7 @@ function ImageField({
           <TextInput value={url} onChange={onChange} placeholder="https://… image URL" />
         </div>
       </div>
+      {uploadError && <p role="alert" className="mt-2 text-sm text-red-600">{uploadError}</p>}
     </Field>
   );
 }
