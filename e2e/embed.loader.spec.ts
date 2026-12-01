@@ -201,7 +201,42 @@ test.describe('isolated widget loader', () => {
     await expect.poll(() => reviewRequests).toBe(1);
     await badge.click();
     await expect.poll(() => page.locator(`[data-bbs-embed="${IDS.badge}"]`).evaluate((node) => node.shadowRoot?.textContent?.includes('Full review'))).toBe(true);
+    await page.locator(`[data-bbs-embed="${IDS.badge}"]`).locator('button[aria-label="Close"]').click();
+    await expect(page.locator(`[data-bbs-embed="${IDS.badge}"]`).locator('[role="dialog"]')).toHaveCount(0);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await badge.click();
+    await expect(page.locator(`[data-bbs-embed="${IDS.badge}"]`).locator('[role="dialog"]')).toBeVisible();
     expect(reviewRequests).toBe(1);
+  });
+
+  test('renders and pages a carousel with the slim bundle', async ({ page }) => {
+    const id = IDS.dynamic;
+    await page.route('**/*', async (route) => {
+      const url = new URL(route.request().url());
+      if (url.pathname === '/widget.js') {
+        await route.fulfill({ status: 200, contentType: 'application/javascript', body: bundle });
+      } else if (url.pathname === `/api/embeds/widget/${id}/data.js`) {
+        const value = { schemaVersion: 1, kind: 'reviews', config: { id, widget_type: 'google_reviews_carousel' },
+          business: { name: 'Carousel Shop', address: '', totalReviews: 8, averageRating: 5 },
+          reviews: [
+            { id: 'one', authorName: 'Ada', rating: 5, text: 'First review', relativeTime: 'today', images: [] },
+            { id: 'two', authorName: 'Grace', rating: 5, text: 'Second review', relativeTime: 'today', images: [] },
+            ...Array.from({ length: 6 }, (_, index) => ({ id: `more-${index}`, authorName: 'Visitor', rating: 5, text: `Later review ${index}`, relativeTime: 'today', images: [] })),
+          ] };
+        await route.fulfill({ status: 200, contentType: 'application/javascript', body: `window.__BBS_WIDGET_DATA_BY_ORIGIN__={${JSON.stringify(API_ORIGIN)}:{${JSON.stringify(id)}:${JSON.stringify(value)}}};` });
+      } else if (url.pathname === '/api/v1/widget-timing') await route.fulfill({ status: 204 });
+      else await route.abort('blockedbyclient');
+    });
+    await page.setContent(`<div data-bbs-embed="${id}"></div><script async src="${API_ORIGIN}/api/embeds/widget/${id}/data.js"></script><script async src="${API_ORIGIN}/widget.js"></script>`);
+    await waitForMounts(page, 1);
+    const host = page.locator(`[data-bbs-embed="${id}"]`);
+    await expect(host.locator('[data-bbs-widget="carousel"]')).toHaveCount(1);
+    await expect(host.locator('[aria-label="Next reviews"]')).toBeVisible();
+    await host.locator('[aria-label="Next reviews"]').click();
+    await expect(host.locator('[aria-label="Go to slide 2"]')).toHaveCSS('opacity', '1');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(host.locator('[aria-label="Next reviews"]')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
 
   test('mounts while a parser-blocking host script is held and does not fetch legacy JSON', async ({
@@ -221,6 +256,18 @@ test.describe('isolated widget loader', () => {
           )
         )
         .toContain('Before');
+      const slider = page.locator(`[data-bbs-embed="${IDS.static}"]`).locator('[data-bbs-slider]');
+      const divider = () => slider.evaluate((node) =>
+        Array.from(node.children).find((child) => (child as HTMLElement).style.left.endsWith('%'))?.getAttribute('style') ?? ''
+      );
+      const before = await divider();
+      const box = await slider.boundingBox();
+      expect(box).toBeTruthy();
+      await page.mouse.move(box!.x + box!.width * 0.2, box!.y + box!.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(box!.x + box!.width * 0.8, box!.y + box!.height / 2, { steps: 6 });
+      await page.mouse.up();
+      await expect.poll(divider).not.toBe(before);
       expect(await page.evaluate(() => document.readyState)).toBe('loading');
       expect(fixture.dataRequests.get(IDS.static)).toBe(1);
       expect(fixture.bundleRequests.count).toBe(1);

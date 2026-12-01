@@ -1,4 +1,4 @@
-import { createRoot } from 'react-dom/client';
+import { render } from 'preact';
 import {
   getBootstrappedWidgetComponent,
   getWidgetComponent,
@@ -6,7 +6,6 @@ import {
 } from './widget-registry';
 import {
   getBeforeAfterWidget,
-  getFormWidget,
   getWidgetConfig,
   getWidgetReviews,
 } from './lib/prefetch';
@@ -62,10 +61,7 @@ function prefetchLegacyWidgetData(widgetId: string, apiOrigin: string): void {
     return;
   }
 
-  if (kind === 'form') {
-    void getFormWidget(widgetId, apiOrigin).catch(() => {});
-    return;
-  }
+  if (kind === 'form') return;
 
   // Reviews and carousel both need config + reviews. The prefetch module's
   // origin-scoped promise map means separate placeholders share each request.
@@ -94,8 +90,7 @@ function mountWidget({
   mountPoint.className = 'custom-widget-root';
   shadowRoot.appendChild(mountPoint);
 
-  const root = createRoot(mountPoint);
-  root.render(
+  render(
     <ErrorBoundary
       scope={`embed:${widgetId}`}
       apiOrigin={apiOrigin}
@@ -106,11 +101,12 @@ function mountWidget({
         apiOrigin={apiOrigin}
         bootstrap={bootstrap ?? undefined}
       />
-    </ErrorBoundary>
+    </ErrorBoundary>,
+    mountPoint
   );
 
   return {
-    cleanup: () => root.unmount(),
+    cleanup: () => render(null, mountPoint),
   };
 }
 

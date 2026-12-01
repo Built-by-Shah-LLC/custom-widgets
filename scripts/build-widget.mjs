@@ -2,6 +2,7 @@
 import * as esbuild from 'esbuild';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { gzipSync, brotliCompressSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -46,11 +47,11 @@ const buildOptions = {
   jsx: 'automatic',
   jsxImportSource: 'preact',
   minify: !watch,
+  metafile: true,
   plugins: [cssInlinePlugin],
   logLevel: 'info',
   alias: {
-    react: 'preact/compat',
-    'react-dom': 'preact/compat',
+    react: path.resolve(__dirname, '../src/embed/react-shim.ts'),
     'react/jsx-runtime': 'preact/jsx-runtime',
     'react/jsx-dev-runtime': 'preact/jsx-dev-runtime',
   },
@@ -73,7 +74,14 @@ if (watch) {
   await ctx.watch();
   console.log('[custom-widgets] Watching for widget changes...');
 } else {
-  await esbuild.build(buildOptions);
+  const result = await esbuild.build(buildOptions);
   await writeStableManifest();
+  const bytes = await fs.readFile(bundlePath);
+  const largestInputs = Object.entries(result.metafile.inputs)
+    .sort((a, b) => b[1].bytes - a[1].bytes)
+    .slice(0, 8)
+    .map(([file, input]) => `${file}: ${input.bytes} B`);
+  console.log(`[custom-widgets] Bundle sizes: ${bytes.length} B raw, ${gzipSync(bytes).length} B gzip, ${brotliCompressSync(bytes).length} B brotli`);
+  console.log(`[custom-widgets] Largest source inputs:\n${largestInputs.join('\n')}`);
   console.log('[custom-widgets] Widget bundle written to public/widget.js');
 }

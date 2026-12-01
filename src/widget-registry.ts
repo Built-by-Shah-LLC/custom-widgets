@@ -2,7 +2,6 @@ import type { ComponentType } from 'react';
 import { GoogleReviewsEmbed } from './components/GoogleReviewsEmbed';
 import { GoogleReviewsCarouselEmbed } from './components/GoogleReviewsCarouselEmbed';
 import { BeforeAfterEmbed } from './components/BeforeAfterEmbed';
-import { FormEmbed } from './components/FormEmbed';
 import type { BootstrapData } from './lib/bootstrap';
 
 export type WidgetComponent = ComponentType<{
@@ -82,12 +81,12 @@ export function getBootstrappedWidgetKind(data: BootstrapData): WidgetKind {
     : 'reviews';
 }
 
-export function getBootstrappedWidgetComponent(data: BootstrapData): WidgetComponent {
+export function getBootstrappedWidgetComponent(data: BootstrapData): WidgetComponent | null {
   switch (getBootstrappedWidgetKind(data)) {
     case 'before-after':
       return BeforeAfterEmbed as WidgetComponent;
     case 'form':
-      return FormEmbed as WidgetComponent;
+      return null;
     case 'carousel':
       return GoogleReviewsCarouselEmbed as WidgetComponent;
     default:
