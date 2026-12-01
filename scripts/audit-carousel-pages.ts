@@ -17,7 +17,8 @@ async function main() {
   const db = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
   const { data, error } = await db.from('allowed_domains').select('domain');
   if (error) throw error;
-  const domains = data.map(row => row.domain as string).filter(domain => /^([a-z0-9-]+\.)+[a-z]{2,}$/i.test(domain));
+  const retryDomains = process.env.AUDIT_DOMAINS?.split(',');
+  const domains = data.map(row => row.domain as string).filter(domain => /^([a-z0-9-]+\.)+[a-z]{2,}$/i.test(domain) && (!retryDomains || retryDomains.includes(domain)));
   const browser = await chromium.launch();
   const results: Record<string, unknown>[] = [];
   let next = 0;
@@ -34,14 +35,22 @@ async function main() {
           results.push({ domain, status: response?.status(), hosts: count, excluded: true });
           continue;
         }
+        await page.waitForLoadState('load', { timeout: 20_000 }).catch(() => {});
         await page.waitForFunction(() => [...document.querySelectorAll('[data-bbs-embed]')].every(el => el.getAttribute('data-bbs-mounted') === 'true' && el.shadowRoot?.querySelector('[data-bbs-widget]')), undefined, { timeout: 30000 });
         const carousels = page.locator('[data-bbs-widget="carousel"]');
         const checked = [];
         for (let i = 0; i < await carousels.count(); i++) {
           const carousel = carousels.nth(i);
           if (!await carousel.evaluate(el => el.getBoundingClientRect().width > 0)) continue;
+          // GHL reveal animations can miss a jump straight past their trigger.
+          // Scroll through the section as a visitor does before testing controls.
+          const top = await carousel.evaluate(el => el.getBoundingClientRect().top + scrollY);
+          for (let y = 0; y < top; y += 500) {
+            await page.evaluate(y => scrollTo(0, y), y);
+            await page.waitForTimeout(100);
+          }
           await carousel.evaluate(el => el.scrollIntoView({ block: 'center' }));
-          await expect(carousel).toBeVisible();
+          await expect(carousel).toBeVisible({ timeout: 20_000 });
           const snapshot = await carousel.evaluate(el => {
             const host = (el.getRootNode() as ShadowRoot).host as HTMLElement;
             const id = host.dataset.bbsEmbed!;
@@ -55,14 +64,17 @@ async function main() {
           if (!pageCount) await expect(carousel).toContainText('No reviews to display.');
           else for (let p = 0; p < Math.min(2, pageCount); p++) {
             const active = carousel.locator('[data-carousel-page][aria-hidden="false"]');
-            const index = Number(await active.getAttribute('data-carousel-page'));
-            const cards = await active.locator('[data-carousel-review]').evaluateAll(els => els.map(el => ({ id: el.getAttribute('data-carousel-review'), text: el.querySelector('.cw-carousel-text')?.textContent || '' })));
+            const { index, cards } = await active.evaluate(el => ({
+              index: Number(el.getAttribute('data-carousel-page')),
+              cards: [...el.querySelectorAll('[data-carousel-review]')].map(card => ({ id: card.getAttribute('data-carousel-review'), text: card.querySelector('.cw-carousel-text')?.textContent || '' })),
+            }));
             const wanted = expected.slice(index * perPage, (index + 1) * perPage);
             expect(cards).toEqual(wanted.map(review => ({ id: review.id, text: review.text || '' })));
             expect(await carousel.locator('[data-carousel-review]').count()).toBeLessThanOrEqual(perPage * 3);
             if (pageCount > 1) {
               await carousel.getByRole('button', { name: 'Next reviews', exact: true }).click();
-              await expect(active).toHaveAttribute('data-carousel-page', String((index + 1) % pageCount));
+              if (config.carouselAutoplay) await expect(active).not.toHaveAttribute('data-carousel-page', String(index));
+              else await expect(active).toHaveAttribute('data-carousel-page', String((index + 1) % pageCount));
             }
           }
           checked.push({ id: snapshot.id, displayedReviews: expected.length, pages: pageCount });
@@ -75,7 +87,7 @@ async function main() {
       }
     }
   }
-  try { await Promise.all([worker(), worker(), worker()]); }
+  try { await Promise.all(retryDomains ? [worker()] : [worker(), worker(), worker()]); }
   finally { await browser.close(); }
   fs.mkdirSync(path.dirname(output), { recursive: true });
   fs.writeFileSync(output, JSON.stringify(results, null, 2));

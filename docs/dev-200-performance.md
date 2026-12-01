@@ -83,3 +83,32 @@ revert the release merge; the static canary has an independent deployment.
 Known registry exclusions: robsautobodymesa.com has no embeds; six registered
 client /main pages already return 404; the standalone canary has a root page,
 not /main. These are not counted as verified functioning client pages.
+
+## Production release evidence
+
+- PR #26 merged as `c7e8ae7e687b48a57eeeefc810750c4de531e456`.
+- Application deployment `dpl_55fNmZLYbuevnqKRRErhGuZ17Api` is Ready and
+  serves `builtbyshahwidgets.com`. Both stable bundle URLs returned 200 with
+  the new renderer (76,808 bytes on Linux). SHA-256:
+  `c317d4a21e94ab0567e78b8f2e20a8829d8e6162a9db2695b0ac74c2dc7e943c`.
+- Static canary deployment `dpl_kXsUotfnZmuV87QQ4LyoAttEGcvm` is Ready at
+  `embed-site-seven.vercel.app`. The actual deployed desktop/mobile canary
+  suite passed both tests without any local substitution.
+- Registered-page data audit: 83 domains, 76 reachable /main pages, 75 pages
+  with embeds, 375 widget references, zero failed data.js responses.
+- Live desktop/mobile Before/After checks: all six images decoded correctly,
+  all three sliders moved to 80%, no horizontal overflow.
+- Complete carousel data/navigation checks passed on Auto Worx, International
+  Auto Collision Michigan, Custom Collision Arleta, Automotive 7, Art City,
+  and Relux at desktop/mobile sizes. Auto-playing clients are checked against
+  their current page rather than assuming the timer cannot fire during a click.
+- Parallel browser audits exposed test timing assumptions around live autoplay
+  and GHL's `wow animate__zoomIn` reveal sections. Audit helpers now read the
+  index/cards atomically, allow autoplay to advance, and scroll through host
+  reveal sections normally. These follow-up changes affect verification only;
+  no additional widget-runtime change was required. Final audit receipts and
+  any verification-only deployment are recorded in Jira.
+
+Application rollback target before DEV-200:
+`dpl_F1f73LwPXpx8MeAbEaSqM3V53Bzy` (PR #25 / DEV-205). Canary rollback is
+independent; the prior fixture had deleted widget IDs and is not preferred.
