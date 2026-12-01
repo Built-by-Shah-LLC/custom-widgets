@@ -2,11 +2,12 @@ import { gzipSync, brotliCompressSync } from 'node:zlib';
 import vm from 'node:vm';
 
 const domain = process.argv[2] ?? 'online.garysautocollisioncenter.com';
+const apiOrigin = process.argv[3] ?? 'https://builtbyshahwidgets.com';
 const html = await (await fetch(`https://${domain}/main`)).text();
 const ids = [...new Set([...html.matchAll(/data-bbs-embed=["']([0-9a-f-]{36})["']/gi)].map((match) => match[1]))];
 const measurements = [];
 for (const id of ids) {
-  const response = await fetch(`https://builtbyshahwidgets.com/api/embeds/widget/${id}/data.js`, {
+  const response = await fetch(`${apiOrigin}/api/embeds/widget/${id}/data.js`, {
     headers: { Referer: `https://${domain}/main` },
   });
   if (response.status !== 200) throw new Error(`${id}: HTTP ${response.status}`);
@@ -20,4 +21,4 @@ for (const id of ids) {
     rawBytes: Buffer.byteLength(body), gzipBytes: gzipSync(body).length,
     brotliBytes: brotliCompressSync(body).length });
 }
-console.log(JSON.stringify({ measuredAt: new Date().toISOString(), domain, measurements }, null, 2));
+console.log(JSON.stringify({ measuredAt: new Date().toISOString(), domain, apiOrigin, measurements }, null, 2));
