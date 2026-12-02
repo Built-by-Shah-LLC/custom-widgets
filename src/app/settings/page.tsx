@@ -1,9 +1,11 @@
+import { requireAdminPage } from '@/lib/require-admin-page';
 import { supabase } from '@/lib/db';
 import { SettingsPage, type RecentLoadTiming } from '@/components/SettingsPage';
 
 export const dynamic = 'force-dynamic';
 
 export default async function Settings() {
+  await requireAdminPage();
   const [{ data: domains }, { data: timings }] = await Promise.all([
     supabase
       .from('allowed_domains')

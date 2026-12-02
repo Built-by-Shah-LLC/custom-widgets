@@ -75,7 +75,7 @@ function sha256(value: string | Uint8Array) {
   return createHash('sha256').update(value).digest('hex');
 }
 
-function imageSignatureMatches(bytes: Uint8Array, contentType: string) {
+export function imageSignatureMatches(bytes: Uint8Array, contentType: string) {
   if (contentType === 'image/jpeg') {
     return bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
   }

@@ -369,7 +369,7 @@ export async function GET(request: Request) {
   }
 
   const contentType = upstream.headers.get('content-type') ?? '';
-  if (!upstream.ok || !contentType.toLowerCase().startsWith('image/') || !upstream.body) {
+  if (!upstream.ok || !['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif'].includes(contentType.split(';')[0].trim().toLowerCase()) || !upstream.body) {
     const sourceUnavailable = [401, 403, 404, 410].includes(upstream.status);
     const logContext = {
       event: sourceUnavailable
@@ -400,6 +400,7 @@ export async function GET(request: Request) {
 
   const headers = new Headers({
     'Content-Type': contentType,
+    'Content-Security-Policy': "default-src 'none'; sandbox",
     'Cache-Control': PUBLIC_IMAGE_CACHE,
     'Access-Control-Allow-Origin': '*',
     'X-Content-Type-Options': 'nosniff',

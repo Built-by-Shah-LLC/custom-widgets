@@ -1,3 +1,4 @@
+import { isUuid, writableError } from '@/lib/write-validation';
 import { NextResponse } from 'next/server';
 import { supabase } from '@/lib/db';
 import { reportCritical } from '@/lib/alerts';
@@ -51,7 +52,10 @@ export async function PATCH(
   if (auth.error) return auth.error;
 
   const { id } = await params;
-  const body = await request.json();
+  if (!isUuid(id)) return NextResponse.json({ error: 'Invalid id' }, { status: 400 });
+  const body = await request.json().catch(() => null);
+  const validationError = writableError(body, 'widgets', false);
+  if (validationError) return NextResponse.json({ error: validationError }, { status: 400 });
 
   // Prevent identity tampering (business_id is allowed: editors can
   // re-point a widget at a different business)
@@ -78,6 +82,7 @@ export async function PATCH(
   if (previousError || !previous) return NextResponse.json({ error: 'Update failed' }, { status: 500 });
   body.displayed_reviews = computeDisplayedReviews({ ...previous, ...body });
 
+  body.updated_at = new Date().toISOString();
   const { data, error } = await supabase
     .from('widgets')
     .update(body)
@@ -108,6 +113,7 @@ export async function DELETE(
   if (auth.error) return auth.error;
 
   const { id } = await params;
+  if (!isUuid(id)) return NextResponse.json({ error: 'Invalid id' }, { status: 400 });
 
   const { error } = await supabase.from('widgets').delete().eq('id', id);
 

@@ -33,7 +33,7 @@ export default async function LoginPage({
 
           {error && (
             <div className="mb-4 rounded-[var(--radius-md)] bg-[var(--color-danger-light)] px-4 py-2.5 text-sm text-[var(--color-danger)]">
-              {decodeURIComponent(error)}
+              {error === 'missing_fields' ? 'Email and password are required.' : error === 'not_authorized' ? 'This account is not authorized.' : 'Unable to sign in. Please check your credentials.'}
             </div>
           )}
 

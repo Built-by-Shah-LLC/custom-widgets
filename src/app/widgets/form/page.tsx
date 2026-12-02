@@ -1,3 +1,4 @@
+import { requireAdminPage } from '@/lib/require-admin-page';
 import { supabase } from '@/lib/db';
 import { formFromDbRow } from '@/lib/form-config';
 import {
@@ -16,6 +17,7 @@ export default async function FormWidgetPage({
 }: {
   searchParams: Promise<{ id?: string }>;
 }) {
+  await requireAdminPage();
   const { id } = await searchParams;
 
   const { data: widgets } = await supabase

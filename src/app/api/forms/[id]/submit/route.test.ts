@@ -5,8 +5,8 @@ vi.mock('@/lib/db', () => ({ supabase: { from: calls.db } }));
 vi.mock('@/lib/domain-utils', () => ({
   AllowedDomainsUnavailableError: class extends Error {},
   getAllowedDomains: calls.domains,
-  getRequestOrigin: () => null,
-  isOriginAllowed: () => true,
+  getRequestOrigin: (request: Request) => request.headers.get('origin'),
+  isOriginAllowed: (origin: string) => origin === 'https://client.example',
 }));
 
 import { OPTIONS, POST } from './route';
@@ -29,4 +29,10 @@ describe('public Form submission gate', () => {
     expect(calls.db).not.toHaveBeenCalled();
     expect(calls.domains).not.toHaveBeenCalled();
   });
+});
+
+it('fails closed without origin when enabled', async () => {
+ process.env.FORM_WIDGETS_ENABLED='true';calls.domains.mockResolvedValue(['client.example']);calls.db.mockClear();
+ const response=await POST(new Request(url,{method:'POST',body:'{}'}),{params:Promise.resolve({id})});
+ expect(response.status).toBe(403);expect(calls.db).not.toHaveBeenCalled();
 });

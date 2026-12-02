@@ -1,3 +1,4 @@
+import { writableError } from '@/lib/write-validation';
 import { NextResponse } from 'next/server';
 import { supabase } from '@/lib/db';
 import { NO_STORE_HEADERS } from '@/lib/cache-headers';
@@ -14,7 +15,9 @@ export async function POST(request: Request) {
   const auth = await requireAdmin();
   if (auth.error) return auth.error;
 
-  const body = await request.json();
+  const body = await request.json().catch(() => null);
+  const validationError = writableError(body, 'widgets', true);
+  if (validationError) return NextResponse.json({ error: validationError }, { status: 400 });
 
   // Never trust client-supplied identity fields or the joined relation
   delete body.id;
@@ -48,6 +51,7 @@ export async function POST(request: Request) {
   body.displayed_reviews = computeDisplayedReviews(body);
   body.last_synced_at = body.cached_reviews.length > 0 ? new Date().toISOString() : null;
 
+  body.updated_at = new Date().toISOString();
   const { data, error } = await supabase
     .from('widgets')
     .insert(body)

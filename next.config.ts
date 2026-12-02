@@ -17,7 +17,14 @@ const nextConfig: NextConfig = {
       '/api/embeds/widget.js',
       '/widget.js',
       '/:bundle(widget\\.[a-f0-9]{16}\\.js)',
-    ].map((source) => ({ source, headers: scriptHeaders }));
+    ].map((source) => ({ source, headers: scriptHeaders })).concat(
+      ['/', '/login', '/settings/:path*', '/widgets/:path*'].map(source => ({ source, headers: [
+        { key: 'X-Frame-Options', value: 'DENY' },
+        { key: 'Content-Security-Policy', value: "frame-ancestors 'none'" },
+        { key: 'X-Content-Type-Options', value: 'nosniff' },
+        { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+      ] }))
+    );
   },
   async rewrites() {
     return {

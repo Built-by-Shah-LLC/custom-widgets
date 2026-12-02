@@ -1,3 +1,4 @@
+import { isUuid, writableError } from '@/lib/write-validation';
 import { NextResponse } from 'next/server';
 import { supabase } from '@/lib/db';
 import { NO_STORE_HEADERS, cachedPublicJsonHeaders } from '@/lib/cache-headers';
@@ -47,12 +48,16 @@ export async function PATCH(
   if (auth.error) return auth.error;
 
   const { id } = await params;
-  const body = await request.json();
+  if (!isUuid(id)) return NextResponse.json({ error: 'Invalid id' }, { status: 400 });
+  const body = await request.json().catch(() => null);
+  const validationError = writableError(body, 'before_after_widgets', false);
+  if (validationError) return NextResponse.json({ error: validationError }, { status: 400 });
 
   // Prevent id tampering
   delete body.id;
   delete body.created_at;
 
+  body.updated_at = new Date().toISOString();
   const { data, error } = await supabase
     .from('before_after_widgets')
     .update(body)
@@ -78,6 +83,7 @@ export async function DELETE(
   if (auth.error) return auth.error;
 
   const { id } = await params;
+  if (!isUuid(id)) return NextResponse.json({ error: 'Invalid id' }, { status: 400 });
 
   const { error } = await supabase
     .from('before_after_widgets')

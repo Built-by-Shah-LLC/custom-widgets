@@ -1,3 +1,4 @@
+import { requireAdminPage } from '@/lib/require-admin-page';
 import { supabase } from '@/lib/db';
 import { beforeAfterFromDbRow } from '@/lib/before-after-config';
 import {
@@ -16,6 +17,7 @@ export default async function BeforeAfterWidgetPage({
 }: {
   searchParams: Promise<{ id?: string }>;
 }) {
+  await requireAdminPage();
   const { id } = await searchParams;
 
   let widgets = null;

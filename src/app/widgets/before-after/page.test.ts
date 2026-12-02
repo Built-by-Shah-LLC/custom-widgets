@@ -1,3 +1,4 @@
+vi.mock('@/lib/require-admin-page', () => ({ requireAdminPage: vi.fn().mockResolvedValue({}) }));
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 

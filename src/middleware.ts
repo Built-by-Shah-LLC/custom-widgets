@@ -1,3 +1,4 @@
+import { isAdminUser } from '@/lib/admin-user';
 import { type NextRequest, NextResponse } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 import { getSupabaseAnonKey, getSupabaseUrl } from '@/lib/supabase/env';
@@ -14,7 +15,7 @@ function isPublicEmbedPath(pathname: string, method: string): boolean {
 
 /** Client/embed critical alert intake (rate-limited in the route). */
 function isPublicAlertPath(pathname: string, method: string): boolean {
-  return pathname === '/api/v1/alerts' && method.toUpperCase() === 'POST';
+  return pathname === '/api/v1/alerts' && ['POST', 'OPTIONS'].includes(method.toUpperCase());
 }
 
 /** Embed load timing beacon (rate-limited + host allowlisted in the route). */
@@ -105,7 +106,7 @@ export async function middleware(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const isAuthenticated = !!user;
+  const isAuthenticated = isAdminUser(user);
 
   if (pathname === '/login' && isAuthenticated) {
     return NextResponse.redirect(new URL('/', request.url));
@@ -118,7 +119,7 @@ export async function middleware(request: NextRequest) {
   // Admin APIs: 401 JSON (do not redirect fetch callers to HTML login).
   if (pathname.startsWith('/api/')) {
     if (!isAuthenticated) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: user ? 'Forbidden' : 'Unauthorized' }, { status: user ? 403 : 401 });
     }
     return response;
   }

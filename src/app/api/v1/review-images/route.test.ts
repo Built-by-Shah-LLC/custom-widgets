@@ -91,6 +91,7 @@ describe('review image proxy', () => {
 
     expect(response.status).toBe(200);
     expect(response.headers.get('content-type')).toBe('image/jpeg');
+    expect(response.headers.get('content-security-policy')).toBe("default-src 'none'; sandbox");
     expect(response.headers.get('cache-control')).toContain('s-maxage=31536000');
     expect(response.headers.get('cache-control')).toContain('immutable');
     expect(response.headers.get('access-control-allow-origin')).toBe('*');
@@ -425,4 +426,10 @@ describe('review image proxy', () => {
     expect(limited.headers.get('retry-after')).toBe('60');
     expect(fetchMock).toHaveBeenCalledTimes(120);
   });
+});
+
+it('rejects SVG upstream content without caching it', async () => {
+ vi.stubGlobal('fetch',vi.fn().mockResolvedValue(new Response('<svg/>',{headers:{'Content-Type':'image/svg+xml'}})));
+ const response=await GET(new Request(`https://widgets.example.com/api/v1/review-images?url=${encodeURIComponent(GOOGLE_IMAGE)}`));
+ expect(response.status).toBe(502);expect(response.headers.get('cache-control')).toContain('no-store');
 });
