@@ -1,4 +1,5 @@
-import { NextResponse } from 'next/server';
+import { deliverWebhook } from '@/lib/webhook-safety';
+import { after, NextResponse } from 'next/server';
 import { Resend } from 'resend';
 import { supabase } from '@/lib/db';
 import {
@@ -108,7 +109,7 @@ export async function POST(
     throw error;
   }
   const origin = getRequestOrigin(request);
-  if (origin && !isOriginAllowed(origin, allowedDomains)) {
+  if (!isOriginAllowed(origin, allowedDomains)) {
     return NextResponse.json(
       { error: 'Origin not allowed' },
       { status: 403, headers: headers(false) }
@@ -285,9 +286,10 @@ export async function POST(
     }
   }
 
+  after(async () => {
   // 2) Webhook delivery (best effort — never fail the submission for it).
   if (config.submitWebhookUrl && process.env.DISABLE_EXTERNAL_DELIVERIES !== 'true') {
-    void postWebhook(config.submitWebhookUrl, {
+    await postWebhook(config.submitWebhookUrl, {
       formWidgetId: row.id,
       submittedAt,
       answers: storedAnswers,
@@ -297,7 +299,7 @@ export async function POST(
 
   // 3) Email notification (best effort).
   if (config.submitEmail && process.env.DISABLE_EXTERNAL_DELIVERIES !== 'true') {
-    void sendSubmissionEmail(
+    await sendSubmissionEmail(
       config.submitEmail,
       row.name,
       submittedAt,
@@ -305,6 +307,7 @@ export async function POST(
     );
   }
 
+  });
   return NextResponse.json({ ok: true }, { headers: headers(true) });
 }
 
@@ -312,23 +315,8 @@ async function postWebhook(
   url: string,
   payload: Record<string, unknown>
 ): Promise<void> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 5000);
-  try {
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-      signal: controller.signal,
-    });
-    if (!res.ok) {
-      console.warn(`[form-submit] webhook ${url} responded ${res.status}`);
-    }
-  } catch (err) {
-    console.warn(`[form-submit] webhook delivery failed for ${url}`, err);
-  } finally {
-    clearTimeout(timer);
-  }
+  try { await deliverWebhook(url, payload); }
+  catch (error) { console.warn('[form-submit] webhook delivery failed', error); }
 }
 
 async function sendSubmissionEmail(

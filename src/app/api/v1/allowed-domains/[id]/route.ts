@@ -1,3 +1,4 @@
+import { isUuid } from '@/lib/write-validation';
 import { NextResponse } from 'next/server';
 import { supabase } from '@/lib/db';
 import { normalizeDomain } from '@/lib/domain-utils';
@@ -20,6 +21,7 @@ export async function PATCH(
   if (auth.error) return auth.error;
 
   const { id } = await params;
+  if (!isUuid(id)) return NextResponse.json({ error: 'Invalid id' }, { status: 400 });
 
   let body: { domain?: string };
   try {
@@ -71,6 +73,7 @@ export async function DELETE(
   if (auth.error) return auth.error;
 
   const { id } = await params;
+  if (!isUuid(id)) return NextResponse.json({ error: 'Invalid id' }, { status: 400 });
 
   const { data, error } = await supabase
     .from('allowed_domains')

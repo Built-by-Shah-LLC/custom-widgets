@@ -1,3 +1,4 @@
+import { requireAdminPage } from '@/lib/require-admin-page';
 import { configFromDbRow, defaultWidgetConfig } from '@/lib/widget-config';
 import type { BusinessInfo, Review } from '@/lib/reviews-data';
 import { WidgetEditor, type EditorWidget } from '@/components/editor/WidgetEditor';
@@ -14,6 +15,7 @@ export default async function GoogleReviewsWidgetPage({
 }: {
   searchParams: Promise<{ id?: string; new?: string }>;
 }) {
+  await requireAdminPage();
   const { id, new: newWidget } = await searchParams;
 
   const widgetResult = newWidget === '1' || !id

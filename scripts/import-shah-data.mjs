@@ -20,6 +20,12 @@ import pg from 'pg';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
+const importArg = process.argv.indexOf('--data-dir');
+const IMPORT_DATA_DIR = process.env.IMPORT_DATA_DIR || (importArg >= 0 ? process.argv[importArg + 1] : undefined);
+if (!IMPORT_DATA_DIR) {
+  console.error('Set IMPORT_DATA_DIR or pass --data-dir <private-directory> containing both import CSVs.');
+  process.exit(1);
+}
 
 try {
   const envConfig = config({ path: path.join(ROOT, '.env.local') });
@@ -296,8 +302,12 @@ async function migrateImages(urls) {
 // Main
 // ---------------------------------------------------------------------------
 async function main() {
-  const widgetRows = parseCsv(readFileSync(path.join(ROOT, 'built_by_shah_widgets.csv'), 'utf8'));
-  const reviewRows = parseCsv(readFileSync(path.join(ROOT, 'google_reviews.csv'), 'utf8'));
+  const widgetRows = parseCsv(readFileSync(path.join(IMPORT_DATA_DIR, 'built_by_shah_widgets.csv'), 'utf8'));
+  const reviewRows = parseCsv(readFileSync(path.join(IMPORT_DATA_DIR, 'google_reviews.csv'), 'utf8'));
+  if (process.argv.includes('--check')) {
+    console.log(`Parsed ${widgetRows.length} widgets and ${reviewRows.length} review exports; no writes performed.`);
+    return;
+  }
   console.log(`Loaded ${widgetRows.length} widget rows, ${reviewRows.length} review-cache rows`);
 
   const reviewsByPlace = new Map();

@@ -20,12 +20,14 @@ vi.mock('@/lib/alerts', () => ({
   reportCritical: mocks.reportCritical,
 }));
 
+vi.mock('@/lib/domain-utils', () => ({ getAllowedDomains: async () => ['client.example'], isOriginAllowed: (origin: string) => origin === 'https://client.example' }));
+
 import { POST } from './route';
 
 function request(body: unknown, headers?: HeadersInit) {
   return new Request('https://widgets.example/api/v1/alerts', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...headers },
+    headers: { 'Content-Type': 'application/json', Origin: 'https://widgets.example', ...headers },
     body: typeof body === 'string' ? body : JSON.stringify(body),
   });
 }
@@ -58,7 +60,7 @@ describe('critical alert intake route', () => {
     expect(await malformed.json()).toEqual({ error: 'Invalid JSON' });
     expect(missingMessage.status).toBe(400);
     expect(await missingMessage.json()).toEqual({
-      error: 'title and message are required',
+      error: 'Invalid alert',
     });
     expect(mocks.reportCritical).not.toHaveBeenCalled();
   });
@@ -88,11 +90,11 @@ describe('critical alert intake route', () => {
     }));
 
     expect(response.status).toBe(202);
-    expect(await response.json()).toEqual({ sent: true });
+    expect(await response.json()).toEqual({});
     expect(mocks.reportCritical).toHaveBeenCalledWith({
       title: 'Renderer failed',
       message: 'The widget could not mount',
-      fingerprint: 'x'.repeat(120),
+      fingerprint: expect.any(String),
       meta: {
         widgetId: 'widget-1',
         source: 'public-client',
@@ -109,11 +111,29 @@ describe('critical alert intake route', () => {
       title: 'Admin diagnostic',
       message: 'Manual alert',
       severity: 'warning',
-    }));
+    }, { Cookie: 'sb-project-auth-token=session' }));
 
     expect(response.status).toBe(202);
     expect(mocks.reportCritical).toHaveBeenCalledWith(expect.objectContaining({
       meta: expect.objectContaining({ source: 'admin-client' }),
     }));
   });
+});
+
+it('rejects missing and foreign origins without sending', async () => {
+  for (const Origin of ['', 'https://evil.example']) {
+    const response = await POST(request({ title: 'A', message: 'B' }, { Origin }));
+    expect(response.status).toBe(403);
+  }
+});
+it('derives identical fingerprints despite rotating caller keys and skips anonymous auth', async () => {
+  mocks.reportCritical.mockClear(); mocks.requireAdmin.mockClear(); mocks.rateLimited.mockReturnValue(false);
+  for (const fingerprint of ['one', 'two']) await POST(request({ title: 'A', message: 'B', fingerprint }));
+  expect(mocks.requireAdmin).not.toHaveBeenCalled();
+  expect(mocks.reportCritical.mock.calls[0][0].fingerprint).toBe(mocks.reportCritical.mock.calls[1][0].fingerprint);
+});
+it('rejects oversized metadata and bodies', async () => {
+  mocks.rateLimited.mockReturnValue(false);
+  expect((await POST(request({title:'A',message:'B',meta:{text:'x'.repeat(2100)}}))).status).toBe(413);
+  expect((await POST(request('x'.repeat(9000)))).status).toBe(413);
 });

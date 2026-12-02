@@ -48,3 +48,10 @@ next-env.d.ts
 /public/widget.js
 /public/widget-manifest.json
 /public/widget.*.js
+
+/built_by_shah_widgets.csv
+/google_reviews.csv
+
+/*-results.txt
+/test-results-log.txt
+/supabase/.temp/

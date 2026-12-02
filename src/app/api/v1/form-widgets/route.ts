@@ -1,3 +1,5 @@
+import { formWriteError } from '@/lib/webhook-safety';
+import { writableError } from '@/lib/write-validation';
 import { NextResponse } from 'next/server';
 import { supabase } from '@/lib/db';
 import { NO_STORE_HEADERS } from '@/lib/cache-headers';
@@ -12,13 +14,19 @@ export async function POST(request: Request) {
   const auth = await requireAdmin();
   if (auth.error) return auth.error;
 
-  const body = await request.json();
+  const body = await request.json().catch(() => null);
+  const validationError = writableError(body, 'form_widgets', true);
+  if (validationError) return NextResponse.json({ error: validationError }, { status: 400 });
+
+  const formError = await formWriteError(body);
+  if (formError) return NextResponse.json({ error: formError }, { status: 400 });
 
   // Never trust client-supplied identity fields
   delete body.id;
   delete body.created_at;
   delete body.updated_at;
 
+  body.updated_at = new Date().toISOString();
   const { data, error } = await supabase
     .from('form_widgets')
     .insert(body)

@@ -26,7 +26,7 @@ import { DELETE, PATCH } from './[id]/route';
 function request(method: string, body?: unknown) {
   const path = method === 'POST'
     ? '/api/v1/allowed-domains'
-    : '/api/v1/allowed-domains/domain-1';
+    : '/api/v1/allowed-domains/f3612ca6-8f49-4f0b-a687-96575cca2973';
   return new Request('https://widgets.example' + path, {
     method,
     headers: { 'Content-Type': 'application/json' },
@@ -34,7 +34,7 @@ function request(method: string, body?: unknown) {
   });
 }
 
-const context = { params: Promise.resolve({ id: 'domain-1' }) };
+const context = { params: Promise.resolve({ id: 'f3612ca6-8f49-4f0b-a687-96575cca2973' }) };
 
 describe('allowed-domain mutation routes', () => {
   beforeEach(() => {
@@ -59,7 +59,7 @@ describe('allowed-domain mutation routes', () => {
 
   it('normalizes and creates a domain, then exposes a cache publication warning', async () => {
     const saved = {
-      id: 'domain-1',
+      id: 'f3612ca6-8f49-4f0b-a687-96575cca2973',
       domain: 'dealer.example',
       created_at: '2026-11-11T00:00:00.000Z',
     };
@@ -89,7 +89,7 @@ describe('allowed-domain mutation routes', () => {
 
   it('normalizes and updates a domain before publishing the new allowlist', async () => {
     const saved = {
-      id: 'domain-1',
+      id: 'f3612ca6-8f49-4f0b-a687-96575cca2973',
       domain: 'new-dealer.example',
       created_at: '2026-11-11T00:00:00.000Z',
     };
@@ -105,7 +105,7 @@ describe('allowed-domain mutation routes', () => {
     const response = await PATCH(updateRequest, context);
 
     expect(update).toHaveBeenCalledWith({ domain: 'new-dealer.example' });
-    expect(eq).toHaveBeenCalledWith('id', 'domain-1');
+    expect(eq).toHaveBeenCalledWith('id', 'f3612ca6-8f49-4f0b-a687-96575cca2973');
     expect(mocks.publishAllEmbedWidgets).toHaveBeenCalledWith(updateRequest);
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual(saved);
@@ -113,7 +113,7 @@ describe('allowed-domain mutation routes', () => {
 
   it('deletes a domain, publishes the new allowlist, and returns an empty success', async () => {
     const select = vi.fn().mockResolvedValue({
-      data: [{ id: 'domain-1' }],
+      data: [{ id: 'f3612ca6-8f49-4f0b-a687-96575cca2973' }],
       error: null,
     });
     const eq = vi.fn().mockReturnValue({ select });
@@ -123,7 +123,7 @@ describe('allowed-domain mutation routes', () => {
 
     const response = await DELETE(deleteRequest, context);
 
-    expect(eq).toHaveBeenCalledWith('id', 'domain-1');
+    expect(eq).toHaveBeenCalledWith('id', 'f3612ca6-8f49-4f0b-a687-96575cca2973');
     expect(select).toHaveBeenCalledWith('id');
     expect(mocks.publishAllEmbedWidgets).toHaveBeenCalledWith(deleteRequest);
     expect(response.status).toBe(204);

@@ -1,9 +1,10 @@
+import { imageSignatureMatches } from '@/lib/review-image-storage';
 import { NextResponse } from 'next/server';
 import { supabase } from '@/lib/db';
 import { requireAdmin } from '@/lib/require-admin';
 
 const BUCKET = 'widget-images';
-const MAX_BYTES = 5 * 1024 * 1024; // 5 MB
+const MAX_BYTES = 4 * 1024 * 1024; // Leave multipart overhead below the platform limit
 const ALLOWED_TYPES = new Set([
   'image/jpeg',
   'image/png',
@@ -24,12 +25,6 @@ export async function POST(request: Request) {
   if (!(file instanceof File)) {
     return NextResponse.json({ error: 'Missing file' }, { status: 400 });
   }
-  if (!ALLOWED_TYPES.has(file.type)) {
-    return NextResponse.json(
-      { error: 'Unsupported file type', allowed: [...ALLOWED_TYPES] },
-      { status: 415 }
-    );
-  }
   if (file.size > MAX_BYTES) {
     return NextResponse.json(
       { error: 'File too large', maxBytes: MAX_BYTES },
@@ -37,11 +32,14 @@ export async function POST(request: Request) {
     );
   }
 
-  const ext = (file.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '');
-  const path = `${crypto.randomUUID()}.${ext || 'bin'}`;
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const contentType = [...ALLOWED_TYPES].find(type => imageSignatureMatches(bytes, type));
+  if (!contentType) return NextResponse.json({ error: 'Unsupported image content' }, { status: 415 });
+  const ext = contentType === 'image/jpeg' ? 'jpg' : contentType.slice(6);
+  const path = `${crypto.randomUUID()}.${ext}`;
 
   const { error } = await supabase.storage.from(BUCKET).upload(path, file, {
-    contentType: file.type,
+    contentType,
     upsert: false,
   });
 

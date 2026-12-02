@@ -1,5 +1,6 @@
 'use server';
 
+import { isAdminUser } from '@/lib/admin-user';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 
@@ -8,19 +9,23 @@ export async function login(formData: FormData) {
   const password = formData.get('password') as string;
 
   if (!email || !password) {
-    redirect('/login?error=Email+and+password+are+required');
+    redirect('/login?error=missing_fields');
   }
 
   const supabase = await createClient();
 
-  const { error } = await supabase.auth.signInWithPassword({
+  const { data, error } = await supabase.auth.signInWithPassword({
     email,
     password,
   });
 
   if (error) {
-    redirect(`/login?error=${encodeURIComponent(error.message)}`);
+    redirect('/login?error=invalid_credentials');
   }
 
+  if (!isAdminUser(data.user)) {
+    await supabase.auth.signOut();
+    redirect('/login?error=not_authorized');
+  }
   redirect('/');
 }

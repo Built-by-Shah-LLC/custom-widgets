@@ -80,3 +80,7 @@ appropriate tests, and explicit approval before a push or deployment.
 - The renderer is built as an IIFE so it runs from a plain `<script>` tag.
 - New snippets use bootstrap data; the hard-coded registry remains only for
   compatible loading of older snippets.
+
+## Private legacy import data
+
+Keep `built_by_shah_widgets.csv` and `google_reviews.csv` in an access-controlled directory outside the repository. Set `IMPORT_DATA_DIR` to that directory or use `node scripts/import-shah-data.mjs --data-dir <directory>`. The import writes database records; use only against the intended environment. Old Git history still contains previous exports.

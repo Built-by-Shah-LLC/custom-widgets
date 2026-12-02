@@ -1,3 +1,4 @@
+import { isAdminUser } from './admin-user';
 import { NextResponse } from 'next/server';
 import type { User } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase/server';
@@ -21,5 +22,6 @@ export async function requireAdmin(): Promise<
     };
   }
 
+  if (!isAdminUser(user)) return { user: null, error: NextResponse.json({ error: 'Forbidden' }, { status: 403 }) };
   return { user, error: null };
 }

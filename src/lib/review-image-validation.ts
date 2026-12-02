@@ -36,7 +36,7 @@ async function googleReviewImageIsUsable(
 
   try {
     const response = await fetchImpl(url, {
-      redirect: 'follow',
+      redirect: 'manual',
       signal: AbortSignal.timeout(timeoutMs),
       headers: {
         Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',

@@ -12,15 +12,28 @@ if (!supabaseUrl || !supabaseServiceKey) {
   process.exit(1);
 }
 
-const email = process.argv[2] || 'admin@builtbyshah.com';
+const promoting = process.argv[2] === '--promote';
+const email = (promoting ? process.argv[3] : process.argv[2]) || 'admin@builtbyshah.com';
 const password = process.argv[3] || randomBytes(16).toString('hex');
 
 const supabase = createClient(supabaseUrl, supabaseServiceKey);
+
+if (promoting) {
+  const { data, error } = await supabase.auth.admin.listUsers();
+  if (error) throw error;
+  const user = data.users.find(user => user.email === email);
+  if (!user) throw new Error('Existing user not found');
+  const result = await supabase.auth.admin.updateUserById(user.id, { app_metadata: { ...user.app_metadata, role: 'admin' } });
+  if (result.error) throw result.error;
+  console.log('Existing admin promoted');
+  process.exit(0);
+}
 
 const { error } = await supabase.auth.admin.createUser({
   email,
   password,
   email_confirm: true,
+  app_metadata: { role: 'admin' },
 });
 
 if (error) {

@@ -62,6 +62,7 @@ export async function reportCritical(alert: CriticalAlert): Promise<{
   if (existing && existing > now) {
     return { sent: false, reason: 'deduped' };
   }
+  if (recentFingerprints.size >= 10000) recentFingerprints.delete(recentFingerprints.keys().next().value!);
   recentFingerprints.set(fp, now + DEDUPE_TTL_MS);
 
   const apiKey = process.env.RESEND_API_KEY;
@@ -79,7 +80,7 @@ export async function reportCritical(alert: CriticalAlert): Promise<{
 
   const metaBlock =
     alert.meta && Object.keys(alert.meta).length > 0
-      ? `\n\nMeta:\n${JSON.stringify(alert.meta, null, 2)}`
+      ? `\n\nMeta:\n${Buffer.from(JSON.stringify(alert.meta, null, 2)).subarray(0, 2000).toString('utf8')}`
       : '';
 
   try {

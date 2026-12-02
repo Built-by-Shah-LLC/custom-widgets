@@ -1,3 +1,4 @@
+import { safePattern } from './form-safety';
 // Multi-Step Form widget configuration types + defaults.
 // Mirrors the `form_widgets` table columns in
 // supabase/migrations/017_form_widgets.sql. Steps and fields are a nested,
@@ -657,7 +658,9 @@ export function validateFieldValue(
       if (v?.maxLength != null && str.length > v.maxLength) {
         return `Must be at most ${v.maxLength} characters`;
       }
+      if (str.length > 2000) return 'Input is too long';
       if (str && v?.pattern) {
+        if (!safePattern(v.pattern)) return 'Invalid validation configuration';
         try {
           if (!new RegExp(v.pattern).test(str)) return 'Format is not valid';
         } catch {

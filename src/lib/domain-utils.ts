@@ -118,7 +118,7 @@ export function getWidgetCorsHeaders(
     allowed: true,
     headers: {
       'Access-Control-Allow-Origin': origin || '*',
-      'Access-Control-Allow-Methods': 'GET, PATCH, OPTIONS',
+      'Access-Control-Allow-Methods': 'GET, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type',
       'Vary': 'Origin, Referer',
     },

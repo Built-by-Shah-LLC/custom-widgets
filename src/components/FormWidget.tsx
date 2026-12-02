@@ -1,4 +1,5 @@
 'use client';
+import { safeHttpUrl } from '@/lib/form-safety';
 
 import { useEffect, useMemo, useState } from 'react';
 import type { CSSProperties } from 'react';
@@ -201,7 +202,8 @@ export function FormWidget({
       return;
     }
     const timer = window.setTimeout(() => {
-      window.location.href = config.successRedirectUrl;
+      const safe = safeHttpUrl(config.successRedirectUrl);
+      if (safe) window.location.href = safe;
     }, config.successRedirectDelay * 1000);
     return () => window.clearTimeout(timer);
   }, [status, config.successRedirectUrl, config.successRedirectDelay]);
@@ -600,8 +602,8 @@ export function FormWidget({
               marginBottom: 20,
             }}
           >
-            {config.logoLinkUrl ? (
-              <a href={config.logoLinkUrl} target="_blank" rel="noreferrer noopener">
+            {safeHttpUrl(config.logoLinkUrl) ? (
+              <a href={safeHttpUrl(config.logoLinkUrl)!} target="_blank" rel="noreferrer noopener">
                 <img
                   src={config.logoUrl}
                   alt=""
