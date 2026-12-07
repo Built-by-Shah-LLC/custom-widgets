@@ -3,6 +3,16 @@ const GOOGLE_REVIEW_IMAGE_HOST = 'lh3.googleusercontent.com';
 const WIDGET_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const MAX_REVIEW_ID_LENGTH = 512;
 
+/** Public review media must already be stored; never make visitors fetch Google sources. */
+export function isSupabaseReviewImageUrl(value: unknown): value is string {
+  if (typeof value !== 'string') return false;
+  try {
+    return /^https:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\/review-images\//.test(new URL(value).href);
+  } catch {
+    return false;
+  }
+}
+
 export interface ReviewImageProxyContext {
   widgetId?: string;
   reviewId?: string;

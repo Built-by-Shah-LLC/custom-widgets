@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "reviews:refresh": "tsx scripts/refresh-reviews.mjs",
     "dev": "concurrently \"npm run watch:widget\" \"next dev\"",
     "build": "npm run build:widget && node scripts/check-widget-bundle.mjs && next build",
     "build:widget": "node scripts/build-widget.mjs",

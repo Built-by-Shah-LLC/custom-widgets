@@ -161,7 +161,7 @@ describe('syncBusinessReviews review image storage', () => {
     });
   });
 
-  it('stores mirrored review URLs while leaving the author avatar unchanged', async () => {
+  it('stores mirrored photos and hides an unmigrated Google avatar from the widget payload', async () => {
     const result = await syncBusinessReviews('place-1', 40);
 
     expect(mocks.fetchAllScrapeDoReviews).toHaveBeenCalledWith(
@@ -201,9 +201,7 @@ describe('syncBusinessReviews review image storage', () => {
       failedImages: 0,
       preservedImages: 0,
     });
-    expect(result.reviews[0].authorPhotoUrl).toBe(
-      'https://lh3.googleusercontent.com/avatar=s100',
-    );
+    expect(result.reviews[0].authorPhotoUrl).toBeUndefined();
   });
 
   it('supports a relevance pass for image discovery', async () => {

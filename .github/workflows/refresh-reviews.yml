@@ -1,0 +1,53 @@
+name: Refresh business reviews
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Preflight reads quota and counts; execute resumes the due cycle'
+        type: choice
+        options: [preflight, execute, status]
+        default: preflight
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-review-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' || vars.REVIEW_REFRESH_ENABLED == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    environment: review-refresh-production
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Refresh or inspect
+        env:
+          REFRESH_MODE: ${{ github.event_name == 'schedule' && 'execute' || inputs.mode }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SCRAPEDO_TOKEN: ${{ secrets.SCRAPEDO_TOKEN }}
+          REVIEW_REFRESH_PROJECT_REF: ${{ vars.REVIEW_REFRESH_PROJECT_REF }}
+          REVIEW_REFRESH_MAX_SECONDS: '2400'
+        run: |
+          case "$REFRESH_MODE" in
+            execute) npm run reviews:refresh -- --execute ;;
+            status) npm run reviews:refresh -- --status ;;
+            preflight) npm run reviews:refresh ;;
+            *) exit 1 ;;
+          esac

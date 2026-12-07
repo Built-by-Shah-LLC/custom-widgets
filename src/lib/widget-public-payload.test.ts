@@ -11,6 +11,15 @@ import {
 } from './widget-public-payload';
 
 describe('public widget payloads', () => {
+  it('never publishes Google media URLs from legacy stored snapshots', () => {
+    const stored = 'https://project.supabase.co/storage/v1/object/public/review-images/photo.jpg';
+    const payload = buildReviewsPayload({ displayed_reviews: [{ id: 'r', authorName: 'A', rating: 5,
+      authorPhotoUrl: 'https://lh3.googleusercontent.com/avatar',
+      images: ['https://lh3.googleusercontent.com/photo', stored], text: 'Review', relativeTime: 'today' }] });
+    expect(payload.reviews[0].authorPhotoUrl).toBeUndefined();
+    expect(payload.reviews[0].images).toEqual([stored]);
+    expect(JSON.stringify(payload)).not.toContain('googleusercontent');
+  });
   it('previews only badges when enabled and preserves a useful first page', () => {
     const reviews = Array.from({ length: 12 }, (_, index) => ({
       id: `review-${index}`, authorName: 'Ada', rating: 5, text: 'Great', relativeTime: 'today', images: [],
@@ -62,9 +71,9 @@ describe('public widget payloads', () => {
     const reviews = [
       { id: 'low', authorName: 'A', rating: 3, text: 'Ok', relativeTime: '1 day ago' },
       { id: 'no-photo', authorName: 'B', rating: 5, text: 'Good', relativeTime: '2 days ago', images: [] },
-      { id: 'skip', authorName: 'C', rating: 5, text: 'Hidden', relativeTime: '3 days ago', images: ['a.jpg'] },
-      { id: 'photo', authorName: 'D', rating: 4, text: 'Nice', relativeTime: '4 days ago', images: ['b.jpg'] },
-      { id: 'extra', authorName: 'E', rating: 5, text: 'Also', relativeTime: '5 days ago', images: ['c.jpg'] },
+      { id: 'skip', authorName: 'C', rating: 5, text: 'Hidden', relativeTime: '3 days ago', images: ['https://project.supabase.co/storage/v1/object/public/review-images/a.jpg'] },
+      { id: 'photo', authorName: 'D', rating: 4, text: 'Nice', relativeTime: '4 days ago', images: ['https://project.supabase.co/storage/v1/object/public/review-images/b.jpg'] },
+      { id: 'extra', authorName: 'E', rating: 5, text: 'Also', relativeTime: '5 days ago', images: ['https://project.supabase.co/storage/v1/object/public/review-images/c.jpg'] },
     ];
     const shown = publicReviewList({
       cached_reviews: reviews,

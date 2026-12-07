@@ -282,7 +282,7 @@ cache policy also restores its stale-data behavior.
 
 | Task | Frequency | Command / action |
 |------|-----------|------------------|
-| Refresh reviews | Weekly | `npx tsx scripts/sync-all-reviews.ts` |
+| Refresh reviews | Every 10 days once enabled | GitHub Actions: latest 500 per business; see [refresh operations](review-refresh-operations.md) |
 | Check scrape.do quota | Before every bulk sync | scrape.do dashboard |
 | Report quota usage to Ali | After every bulk sync | WhatsApp |
 | Re-verify embeds | After any `widget.js` redeploy | `node scripts/test-embed.mjs <id> <prod-url>` |

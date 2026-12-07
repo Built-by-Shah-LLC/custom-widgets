@@ -13,12 +13,12 @@ async function mount(page: Page, count = 40, autoplay = false) {
     business: { name: 'Carousel Shop', address: '', totalReviews: count, averageRating: 4.8 },
     reviews: Array.from({ length: count }, (_, i) => ({ id: `r${i}`, authorName: `Author ${i + 1}`, rating: 5,
       text: `Review ${i + 1}: ` + 'Excellent repairs. '.repeat(i > 10 ? 30 : 1), relativeTime: 'a week ago',
-      images: [`https://images.example/${i}.svg`] })),
+      images: [`https://project.supabase.co/storage/v1/object/public/review-images/${i}.svg`] })),
   };
   await page.route('**/*', route => {
     const url = new URL(route.request().url());
     if (url.pathname === '/widget.js') return route.fulfill({ contentType: 'application/javascript', body: bundle });
-    if (url.hostname === 'images.example') return route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect width="80" height="80" fill="teal"/></svg>' });
+    if (url.hostname === 'project.supabase.co') return route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect width="80" height="80" fill="teal"/></svg>' });
     return route.fulfill({ status: 204 });
   });
   await page.setContent(`<div data-bbs-embed="${id}"></div><script>window.__BBS_WIDGET_DATA_BY_ORIGIN__={${JSON.stringify(origin)}:{${JSON.stringify(id)}:${JSON.stringify(value)}}};</script><script src="${origin}/widget.js"></script>`);
