@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { assertBudget, assertTarget, BudgetPause, chargedCredits, pageDecision, parsePage, parseUsage, refreshTarget } from './review-refresh-policy.mjs';
-import { runWorker, requestPage, mirrorPage } from './review-refresh-worker.mjs';
+import { runWorker, requestPage, mirrorPage, readUsage, publicationCandidates } from './review-refresh-worker.mjs';
 import { RefreshStore } from './review-refresh-store.mjs';
 import * as imageStorage from '../../src/lib/review-image-storage.ts';
 
@@ -14,7 +14,7 @@ function fakeStore(jobs = [{ ...job }]) {
     getRun: vi.fn().mockResolvedValue({ id: 'run', credit_limit: 50000 }),
     nextJob: vi.fn().mockImplementation(async () => jobs.shift()),
     spending: vi.fn().mockResolvedValue({ cycle: 0, rolling: 0 }),
-    reserve: vi.fn().mockResolvedValue(1),
+    reserve: vi.fn().mockImplementation(async (_job, getUsage) => { await getUsage(); return 1; }),
     recordResponse: vi.fn().mockResolvedValue(undefined),
     savePending: vi.fn().mockResolvedValue(undefined),
     savePage: vi.fn().mockResolvedValue({ pages: 1, count: 1, target: 1 }),
@@ -134,11 +134,10 @@ describe('resumption and paid-request ordering', () => {
   });
   it('stops before scraping when the cycle budget is exhausted', async () => {
     const store = fakeStore();
-    store.spending.mockResolvedValueOnce({ cycle: 50000, rolling: 50000 });
+    store.reserve.mockRejectedValueOnce(new BudgetPause('Cycle credit limit reached'));
     const fetchImpl = network();
     await runWorker(store, { ...settings, fetchImpl });
-    expect(fetchImpl).toHaveBeenCalledTimes(1); // account info only
-    expect(store.reserve).not.toHaveBeenCalled();
+    expect(fetchImpl).not.toHaveBeenCalled();
     expect(store.heartbeat).toHaveBeenCalledWith('run', 'Cycle credit limit reached');
   });
   it('records an unexpected actual charge and pauses without losing the paid page', async () => {
@@ -163,6 +162,16 @@ describe('resumption and paid-request ordering', () => {
 });
 
 describe('Supabase media and exact review cap', () => {
+  it('publishes only this cycle on completion, ignoring stale relative dates from earlier cycles', () => {
+    const rows = [
+      { google_review_id: 'stale', relative_time: 'a day ago' },
+      { google_review_id: 'latest', relative_time: 'a month ago' },
+      { google_review_id: 'excluded', relative_time: 'an hour ago', is_excluded: true },
+    ];
+    const seen = new Set(['latest', 'excluded']);
+    expect(publicationCandidates(rows, seen, true).map(row => row.google_review_id)).toEqual(['latest']);
+    expect(publicationCandidates(rows, seen, false).map(row => row.google_review_id)).toEqual(['latest', 'stale']);
+  });
   it('keeps at most 500 unique IDs and stores the avatar alongside review photos', async () => {
     const storage = 'https://project.supabase.co/storage/v1/object/public/review-images/';
     vi.stubEnv('SUPABASE_URL', 'https://project.supabase.co');
@@ -188,6 +197,30 @@ describe('Supabase media and exact review cap', () => {
       mirror.mockRestore();
       vi.unstubAllEnvs();
     }
+  });
+});
+
+describe('free usage endpoint resilience', () => {
+  it('retries transient HTTP failures without issuing paid requests', async () => {
+    const fetchImpl = vi.fn().mockResolvedValueOnce(new Response('', { status: 503 }))
+      .mockResolvedValueOnce(new Response('', { status: 429 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ IsActive: true,
+        RemainingMonthlyRequest: 249110, MaxMonthlyRequest: 250000 })));
+    const wait = vi.fn();
+    expect(await readUsage('secret', fetchImpl, wait)).toEqual({ remaining: 249110, allowance: 250000 });
+    expect(wait.mock.calls).toEqual([[2000], [30000]]);
+    expect(fetchImpl.mock.calls.every(([url]) => url.pathname === '/info')).toBe(true);
+  });
+  it('pauses after bounded network retries and immediately on bad credentials', async () => {
+    const wait = vi.fn();
+    const networkFailure = vi.fn().mockRejectedValue(new Error('sensitive URL'));
+    await expect(readUsage('secret', networkFailure, wait)).rejects.toThrow('network failure');
+    expect(networkFailure).toHaveBeenCalledTimes(3);
+    const unauthorized = vi.fn().mockResolvedValue(new Response('', { status: 401 }));
+    await expect(readUsage('secret', unauthorized, wait)).rejects.toThrow('HTTP 401');
+    expect(unauthorized).toHaveBeenCalledTimes(1);
+    await expect(readUsage('secret', vi.fn().mockResolvedValue(new Response('invalid json')), wait))
+      .rejects.toThrow('invalid response');
   });
 });
 

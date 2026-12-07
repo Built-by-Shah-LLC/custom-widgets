@@ -1,4 +1,5 @@
-import { assertBudget, chargedCredits, LIMITS, BudgetPause, parsePage, parseUsage } from './review-refresh-policy.mjs';
+import { chargedCredits, LIMITS, BudgetPause, parsePage, parseUsage } from './review-refresh-policy.mjs';
+import { setTimeout as delay } from 'node:timers/promises';
 import { mirrorRefreshedReviewImages } from '../../src/lib/review-image-storage.ts';
 import { uploadVerifiedReviewImage } from '../../src/lib/verified-review-image-upload.ts';
 import { mapReviewRow } from '../../src/lib/widget-mappers.ts';
@@ -6,12 +7,29 @@ import { computeDisplayedReviews } from '../../src/lib/widget-public-payload.ts'
 import { isSupabaseReviewImageUrl } from '../../src/lib/review-images.ts';
 import { relativeTimeToMs } from '../../src/lib/review-sort.ts';
 
-export async function readUsage(token, fetchImpl = fetch) {
+export async function readUsage(token, fetchImpl = fetch, wait = delay) {
   const url = new URL('https://api.scrape.do/info');
   url.searchParams.set('token', token);
-  const response = await fetchImpl(url, { signal: AbortSignal.timeout(30_000), redirect: 'error' });
-  if (!response.ok) throw new BudgetPause('Could not verify Scrape.do credit balance');
-  return parseUsage(await response.json());
+  for (let attempt = 0; attempt < 3; attempt++) {
+    let response;
+    try {
+      response = await fetchImpl(url, { signal: AbortSignal.timeout(30_000), redirect: 'error' });
+    } catch {
+      if (attempt === 2) throw new BudgetPause('Could not verify Scrape.do credit balance (network failure)');
+    }
+    if (response?.ok) {
+      let usage;
+      try { usage = await response.json(); }
+      catch { throw new BudgetPause('Could not verify Scrape.do credit balance (invalid response)'); }
+      return parseUsage(usage);
+    }
+    await response?.body?.cancel();
+    if ((response && response.status !== 429 && response.status < 500) || attempt === 2) {
+      throw new BudgetPause(`Could not verify Scrape.do credit balance (HTTP ${response.status})`);
+    }
+    // Retry only this free usage endpoint; paid scraping remains checkpointed.
+    await wait(response?.status === 429 ? 30_000 : 2000 * (attempt + 1));
+  }
 }
 
 export async function requestPage(job, token, fetchImpl = fetch) {
@@ -72,12 +90,21 @@ async function mirrorMedia(businessId, unique, previousById) {
     failures: mirrored.failedImages };
 }
 
+export function publicationCandidates(rows, seen, complete) {
+  return rows.filter(row => !row.is_excluded && (!complete || seen.has(row.google_review_id)))
+    .sort((a, b) => Number(seen.has(b.google_review_id)) - Number(seen.has(a.google_review_id))
+      || relativeTimeToMs(a.relative_time) - relativeTimeToMs(b.relative_time))
+    .slice(0, LIMITS.maxReviews);
+}
+
 export async function publishJob(store, job) {
+  const seen = new Set((await store.db.query(`select review_id from review_refresh.seen_reviews
+    where run_id=$1 and business_id=$2`, [job.run_id, job.business_id])).rows.map(row => row.review_id));
   // Earlier manual refreshes kept Google avatars, and partial pages may leave
   // older candidates. Migrate that media before any of it enters a new snapshot.
-  const candidates = (await store.db.query('select * from public.reviews where business_id=$1 and not is_excluded', [job.business_id])).rows
-    .sort((a, b) => relativeTimeToMs(a.relative_time) - relativeTimeToMs(b.relative_time))
-    .slice(0, LIMITS.maxReviews);
+  const candidates = publicationCandidates((await store.db.query(
+    'select * from public.reviews where business_id=$1 and not is_excluded', [job.business_id])).rows,
+  seen, job.terminal_status === 'complete');
   const needsStorage = candidates.filter(row => (row.author_photo_url && !ownStoredImage(row.author_photo_url))
     || (row.images ?? []).some(image => !ownStoredImage(image)));
   for (let offset = 0; offset < needsStorage.length; offset += 20) {
@@ -106,9 +133,7 @@ export async function publishJob(store, job) {
     await store.db.query('select id from public.businesses where id=$1 for update', [job.business_id]);
     const rows = (await store.db.query(`select * from public.reviews
       where business_id=$1 and not is_excluded order by relative_time desc,google_review_id`, [job.business_id])).rows;
-    const cached = rows.map(mapReviewRow)
-      .sort((a, b) => relativeTimeToMs(a.relativeTime) - relativeTimeToMs(b.relativeTime))
-      .slice(0, LIMITS.maxReviews);
+    const cached = publicationCandidates(rows, seen, job.terminal_status === 'complete').map(mapReviewRow);
     const widgets = (await store.db.query(`select * from public.widgets where business_id=$1
       and widget_type in ('google_reviews','google_reviews_carousel') for update`, [job.business_id])).rows;
     for (const widget of widgets) {
@@ -141,8 +166,6 @@ export async function runWorker(store, { token, maxSeconds = 2400, maxRequests =
   const run = managedRun ?? await store.getRun();
   if (!run) return { skipped: 'Next ten-day refresh is not due' };
   const deadline = Date.now() + maxSeconds * 1000;
-  let usage;
-  let usageCheckedAt = 0;
   let requests = 0;
   await store.heartbeat(run.id);
   try {
@@ -159,27 +182,17 @@ export async function runWorker(store, { token, maxSeconds = 2400, maxRequests =
         }
         let page = job.pending_page;
         if (!page) {
-          if (!usage || Date.now() - usageCheckedAt > 60_000) {
-            usage = await readUsage(token, fetchImpl);
-            usageCheckedAt = Date.now();
-          }
-          const spent = await store.spending(run.id);
-          assertBudget({ cycleSpent: spent.cycle, rollingSpent: spent.rolling,
-            remaining: usage.remaining, cycleLimit: run.credit_limit });
           const unexpected = (await store.db.query(`select 1 from review_refresh.requests
             where run_id=$1 and credits>$2 limit 1`, [run.id, LIMITS.requestCredits])).rowCount;
           if (unexpected) throw new BudgetPause('Provider request cost exceeded 10 credits; review pricing before continuing');
           const receiptId = await store.reserve(job, () => readUsage(token, fetchImpl));
           requests++;
-          usage.remaining -= LIMITS.requestCredits;
           const response = await requestPage(job, token, fetchImpl);
           const cost = chargedCredits(response.headers);
           const headerBalance = response.headers.get('scrape.do-remaining-credits');
           const remaining = headerBalance === null ? null : Number(headerBalance);
           await store.recordResponse(receiptId, response.status, cost,
             Number.isSafeInteger(remaining) && remaining >= 0 ? remaining : null);
-          usage.remaining -= cost - LIMITS.requestCredits;
-          if (Number.isSafeInteger(remaining) && remaining >= 0) usage.remaining = Math.min(usage.remaining, remaining);
           if (!response.ok) {
             await response.body?.cancel();
             if ([401, 402, 403, 429].includes(response.status)) throw new BudgetPause(`Provider HTTP ${response.status}; worker paused`);

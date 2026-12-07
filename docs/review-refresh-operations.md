@@ -63,10 +63,11 @@ counts, IDs and credit use; job logs never include tokens or upstream bodies.
   conservative reservation. Unexpected higher pricing pauses further requests.
 - Enforce 50,000 credits per cycle, 200,000 in **any rolling 31 days**, and a
   50,000-credit account reserve. The rolling ceiling deliberately does not
-  assume a billing-reset date. Account checks occur at most once a minute per
-  worker plus once per minute for the shared quota, below the account endpoint's
-  ten-per-minute limit, plus remaining-credit headers. Other applications using
-  this account can race these checks.
+  assume a billing-reset date. Workers share one account check per minute under
+  the quota lock, plus remaining-credit response headers. Temporary failures of
+  the free account endpoint get at most three attempts before pausing; invalid
+  credentials stop immediately. Other applications using this account can race
+  these checks.
 - Newest-first pagination persists each page. There is no relevance fallback:
   that would mix older reviews into a latest-only refresh. Repeated cursors,
   premature missing cursors or two stagnant pages stop with partial status.
@@ -86,7 +87,10 @@ counts, IDs and credit use; job logs never include tokens or upstream bodies.
   reviews. Widget caches, business diagnostics and job completion commit in one
   transaction. Partial results may improve caches, but never advance the last
   successful refresh timestamp. Public responses retain the existing
-  displayed-review limit; admin candidates contain the latest 500 stored reviews.
+  displayed-review limit. Completed refreshes publish only reviews seen in this
+  cycle (at most 500), so stale relative dates from older cycles cannot displace
+  the new results. Partial results prefer this cycle's rows and retain older
+  candidates to avoid emptying an existing widget.
   Public and client mappers also strip unmigrated Google image URLs from legacy
   snapshots, so loading a widget never downloads those sources. Only the
   background worker downloads source images; widget media requests go to Supabase.
