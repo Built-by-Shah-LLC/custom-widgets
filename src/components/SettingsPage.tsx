@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { Button, Card, CardDescription, CardHeader, CardTitle, Input } from '@/components/ui';
 import { showConfirm } from '@/components/ui/ConfirmDialog';
 import { showSaveResult, showToast } from '@/components/ui/Toast';
+import { GhlConnectionPanel } from '@/components/GhlConnectionPanel';
 
 interface AllowedDomain {
   id: string;
@@ -165,8 +166,10 @@ export function SettingsPage({ initialDomains, recentLoads }: SettingsPageProps)
     <div className="mx-auto max-w-3xl">
       <h1 className="text-3xl font-bold text-[var(--color-text-primary)]">Settings</h1>
       <p className="mt-1 mb-8 text-[var(--color-text-secondary)]">
-        Manage the domains that are allowed to load widget embeds.
+        Manage your integrations and the domains allowed to load widget embeds.
       </p>
+
+      <GhlConnectionPanel />
 
       <Card>
         <CardHeader>

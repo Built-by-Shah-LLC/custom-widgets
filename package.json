@@ -10,9 +10,10 @@
     "migrate": "node scripts/apply-migration.mjs",
     "start": "next start",
     "lint": "eslint",
-    "test": "npm run test:unit && npm run test:e2e",
+    "test": "npm run test:unit && npm run test:e2e && npm run test:e2e:ghl",
     "test:unit": "vitest run",
     "test:e2e": "playwright test --project=local",
+    "test:e2e:ghl": "playwright test --config=playwright.ghl.config.ts",
     "test:e2e:loader": "npm run build:widget && playwright test --project=loader",
     "test:e2e:mutations": "E2E_RUN_MUTATIONS=true playwright test --project=mutation",
     "test:e2e:canary": "node scripts/run-canary.mjs",
@@ -30,9 +31,11 @@
     "react": "19.2.4",
     "react-dom": "19.2.4",
     "resend": "^6.18.1",
+    "server-only": "0.0.1",
     "tailwind-merge": "^3.6.0"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.6.2",
     "@playwright/test": "^1.62.1",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
