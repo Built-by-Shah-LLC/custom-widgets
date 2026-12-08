@@ -26,6 +26,9 @@ vi.mock('@/components/ui/Toast', () => ({
   showToast: mocks.showToast,
 }));
 
+// GHL consent/account flows are covered by the isolated browser suite.
+vi.mock('@/components/GhlConnectionPanel', () => ({ GhlConnectionPanel: () => null }));
+
 import { SettingsPage } from './SettingsPage';
 
 const mounted: MountedView[] = [];

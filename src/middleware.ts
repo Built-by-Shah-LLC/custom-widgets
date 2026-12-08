@@ -75,6 +75,8 @@ export async function middleware(request: NextRequest) {
   // Public embed reads must not pay the session refresh/auth setup cost. The
   // route handlers still perform origin admission and method validation.
   if (
+    // Provider POSTs authenticate via the raw-body GHL signature in the handler.
+    (pathname === '/api/integrations/ghl/webhooks' && method.toUpperCase() === 'POST') ||
     isPublicEmbedPath(pathname, method) ||
     isPublicEmbedDataApi(pathname, method) ||
     isPublicFormSubmit(pathname, method) ||
