@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { supabase } from '@/lib/db';
 import { requireAdmin } from '@/lib/require-admin';
+import { mapReviewRow } from '@/lib/widget-mappers';
 
 /**
  * Serves cached reviews from Supabase only.
@@ -39,14 +40,6 @@ export async function GET(
     averageRating: business.average_rating,
     totalReviews: business.total_reviews,
     cachedReviews: reviews?.length ?? 0,
-    reviews: (reviews ?? []).map((r) => ({
-      id: r.google_review_id,
-      authorName: r.author_name,
-      authorPhotoUrl: r.author_photo_url,
-      rating: r.rating,
-      text: r.text,
-      relativeTime: r.relative_time,
-      images: r.images,
-    })),
+    reviews: (reviews ?? []).map(mapReviewRow),
   });
 }

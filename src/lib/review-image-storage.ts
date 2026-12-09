@@ -54,6 +54,7 @@ interface MirrorReviewImageOptions {
   maxTotalBytes?: number;
   concurrency?: number;
   preserveMissingPreviousImages?: boolean;
+  reuseStoredImage?: (source: string) => boolean;
 }
 
 interface DownloadedImage {
@@ -235,6 +236,10 @@ export async function mirrorRefreshedReviewImages(
 
   reviews.forEach((review, reviewIndex) => {
     (review.images ?? []).forEach((source, imageIndex) => {
+      if (options.reuseStoredImage?.(source)) {
+        output[reviewIndex].images[imageIndex] = source;
+        return;
+      }
       jobs.push({
         reviewIndex,
         imageIndex,

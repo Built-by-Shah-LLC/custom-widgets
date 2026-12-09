@@ -10,6 +10,7 @@
 // src/app/api/v1/widgets/[id]/route.ts — see mapReviewRow below.
 
 import type { BusinessInfo, Review } from './reviews-data';
+import { isSupabaseReviewImageUrl } from './review-images';
 
 /** Canonical review shape served by the reviews API / bootstrap payload. */
 export interface ApiReview {
@@ -48,14 +49,15 @@ export interface ReviewRowLike {
 
 /** Canonical mapping used by the widgets PATCH handler and the data.js route. */
 export function mapReviewRow(r: ReviewRowLike): ApiReview {
+  const avatar = r.author_photo_url ?? r.authorPhotoUrl;
   return {
     id: r.google_review_id ?? r.id ?? '',
     authorName: r.author_name ?? r.authorName ?? 'Anonymous',
-    authorPhotoUrl: r.author_photo_url ?? r.authorPhotoUrl ?? undefined,
+    authorPhotoUrl: isSupabaseReviewImageUrl(avatar) ? avatar : undefined,
     rating: r.rating ?? 0,
     text: r.text ?? '',
     relativeTime: r.relative_time ?? r.relativeTime ?? '',
-    images: r.images ?? [],
+    images: (r.images ?? []).filter(isSupabaseReviewImageUrl),
   };
 }
 
@@ -64,11 +66,11 @@ export function mapReviewsToClient(reviews: ApiReview[]): Review[] {
   return reviews.map((r) => ({
     id: r.id,
     authorName: r.authorName,
-    authorPhotoUrl: r.authorPhotoUrl ?? undefined,
+    authorPhotoUrl: isSupabaseReviewImageUrl(r.authorPhotoUrl) ? r.authorPhotoUrl : undefined,
     rating: r.rating,
     text: r.text ?? '',
     relativeTime: r.relativeTime ?? '',
-    images: r.images ?? [],
+    images: (r.images ?? []).filter(isSupabaseReviewImageUrl),
   }));
 }
 
