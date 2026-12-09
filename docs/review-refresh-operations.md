@@ -17,10 +17,12 @@ Google review count remains its full total. Provider limits can produce partial 
    project reference. Leave `REVIEW_REFRESH_ENABLED=false` during rollout.
 4. Run the preflight and authorized pilot below. Inspect account balance, partial
    businesses, images, stored reviews and public widgets.
-5. Merge the PR, then set `REVIEW_REFRESH_ENABLED=true` to enable scheduled work.
-   A successful pilot has already set the next cycle ten days ahead, so merging
-   does not imply scraping everything again. Manual `execute` also respects due
-   time; it does not force a new cycle.
+5. Merge the PR, then use **Run workflow** for `preflight` and one `execute` run
+   on `main`. Verify the GitHub runner can fetch, store media and save progress
+   before setting `REVIEW_REFRESH_ENABLED=true` to enable scheduled work.
+   An unfinished pilot resumes from its saved progress. Starting a cycle sets
+   the next due date ten days ahead; merging does not force a fresh cycle.
+   Manual `execute` also respects due time; it does not force a new cycle.
 
 GitHub only registers schedule and workflow_dispatch from the default branch.
 Before merge, run the same worker locally. This workflow never executes from a

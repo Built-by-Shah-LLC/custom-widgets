@@ -34,7 +34,7 @@ jobs:
         with:
           node-version: '24'
           cache: npm
-      - run: npm ci --ignore-scripts
+      - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Refresh or inspect
         env:
           REFRESH_MODE: ${{ github.event_name == 'schedule' && 'execute' || inputs.mode }}
