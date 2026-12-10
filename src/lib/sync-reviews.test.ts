@@ -204,6 +204,67 @@ describe('syncBusinessReviews review image storage', () => {
     expect(result.reviews[0].authorPhotoUrl).toBeUndefined();
   });
 
+  it.each([true, false])(
+    'advances last success only for a complete refresh: %s',
+    async (complete) => {
+      const update = vi.fn((values: Record<string, unknown>) => {
+        void values;
+        return { eq: vi.fn().mockResolvedValue({ error: null }) };
+      });
+      const original = mocks.from.getMockImplementation()!;
+      mocks.from.mockImplementation((table: string) => {
+        const value = original(table);
+        return table === 'businesses' ? { ...value, update } : value;
+      });
+      const originalFetch =
+        mocks.fetchAllScrapeDoReviews.getMockImplementation();
+      const normal = await mocks.fetchAllScrapeDoReviews();
+      mocks.fetchAllScrapeDoReviews.mockResolvedValue({
+        ...normal,
+        complete,
+        targetReviews: complete ? 1 : 500,
+        stopReason: complete ? 'target_reached' : 'missing_next_page_token',
+      });
+      await syncBusinessReviews('place-1', 500);
+      expect(
+        update.mock.calls.some(
+          ([values]) => 'reviews_last_synced_at' in values,
+        ),
+      ).toBe(complete);
+      expect(
+        update.mock.calls.some(
+          ([values]) => 'reviews_last_attempted_at' in values,
+        ),
+      ).toBe(true);
+      if (originalFetch)
+        mocks.fetchAllScrapeDoReviews.mockImplementation(originalFetch);
+    },
+  );
+
+  it('does not advance last success when widget publication fails', async () => {
+    const update = vi.fn((values: Record<string, unknown>) => {
+      void values;
+      return { eq: vi.fn().mockResolvedValue({ error: null }) };
+    });
+    const original = mocks.from.getMockImplementation()!;
+    mocks.from.mockImplementation((table: string) => {
+      const value = original(table);
+      if (table === 'businesses') return { ...value, update };
+      if (table === 'widgets')
+        return {
+          ...value,
+          update: () => ({
+            eq: async () => ({ error: { message: 'failed' } }),
+          }),
+        };
+      return value;
+    });
+    await expect(syncBusinessReviews('place-1', 500)).rejects.toThrow();
+    expect(
+      update.mock.calls.some(([values]) => 'reviews_last_synced_at' in values),
+    ).toBe(false);
+  });
+
   it('supports a relevance pass for image discovery', async () => {
     await syncBusinessReviews('place-1', 40, { sortBy: 'relevance' });
 

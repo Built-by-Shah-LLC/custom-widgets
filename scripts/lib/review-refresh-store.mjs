@@ -26,10 +26,13 @@ export class RefreshStore {
     if (active) return active;
     return this.transaction(async () => {
       const due = (await this.db.query('select next_cycle_at <= now() as due from review_refresh.schedule for update')).rows[0]?.due;
+      // The admin may have created a cycle while this worker waited for the lock.
+      const queued = (await this.db.query("select * from review_refresh.runs where status='running'")).rows[0];
+      if (queued) return queued;
       if (!due) return null;
       const run = (await this.db.query('insert into review_refresh.runs(credit_limit) values ($1) returning *', [LIMITS.cycleCredits])).rows[0];
-      await this.db.query(`insert into review_refresh.jobs(run_id, business_id, target)
-        select $1, id, least(coalesce(total_reviews,500),500) from public.businesses`, [run.id]);
+      await this.db.query(`insert into review_refresh.jobs(run_id, business_id, business_name, target)
+        select $1, id, name, least(coalesce(total_reviews,500),500) from public.businesses`, [run.id]);
       // Completion never shifts the cadence; unfinished work is resumed before opening another cycle.
       await this.db.query("update review_refresh.schedule set next_cycle_at = $1::timestamptz + interval '10 days'", [run.started_at]);
       return run;
@@ -37,12 +40,14 @@ export class RefreshStore {
   }
 
   async nextJob(runId) {
+    await this.db.query(`update review_refresh.jobs j set status='failed',error='Business was deleted',completed_at=now(),updated_at=now()
+      where run_id=$1 and status='pending' and not exists(select 1 from public.businesses b where b.id=j.business_id)`, [runId]);
     return (await this.db.query(`with candidate as (
       select run_id,business_id from review_refresh.jobs where run_id=$1 and status='pending'
       and (lease_until is null or lease_until < now())
       order by (terminal_status is null),updated_at,business_id for update skip locked limit 1
     ), claimed as (
-      update review_refresh.jobs j set lease_owner=$2,lease_until=now()+interval '15 minutes'
+      update review_refresh.jobs j set lease_owner=$2,lease_until=now()+interval '15 minutes',started_at=coalesce(j.started_at,now())
       from candidate c where j.run_id=c.run_id and j.business_id=c.business_id returning j.*
     ) select j.*,b.place_id,b.scrapedo_data_id,b.name from claimed j
       join public.businesses b on b.id=j.business_id`, [runId, this.owner])).rows[0];
@@ -164,6 +169,7 @@ export class RefreshStore {
     // No upstream response bodies, URLs, tokens, or personal review content enter logs.
     await this.db.query(`update review_refresh.jobs set failures=failures+1,
       status=case when failures>=2 then 'failed' else status end,
+      completed_at=case when failures>=2 then now() else completed_at end,
       error='Page processing failed; inspect provider/account and rerun after correction',
       updated_at=clock_timestamp() where run_id=$1 and business_id=$2`, [job.run_id, job.business_id]);
   }
@@ -180,11 +186,12 @@ export class RefreshStore {
   }
 
   async summary(runId) {
-    const run = (await this.db.query('select * from review_refresh.runs where id=$1', [runId])).rows[0];
-    const jobs = (await this.db.query(`select j.business_id,b.name,j.status,j.target,j.pages,j.error,j.image_failures,
+    // CLI receipts may be public GitHub logs: omit admin identity and dispatch nonce.
+    const run = (await this.db.query(`select id,started_at,finished_at,heartbeat_at,status,pause_reason,credit_limit,source,worker_started_at
+      from review_refresh.runs where id=$1`, [runId])).rows[0];
+    const jobs = (await this.db.query(`select j.business_id,j.business_name as name,j.status,j.target,j.pages,j.error,j.image_failures,
       (select count(*)::int from review_refresh.seen_reviews s where s.run_id=j.run_id and s.business_id=j.business_id) as fetched
-      from review_refresh.jobs j join public.businesses b on b.id=j.business_id
-      where j.run_id=$1 order by b.name`, [runId])).rows;
+      from review_refresh.jobs j where j.run_id=$1 order by j.business_name`, [runId])).rows;
     return { run, spending: await this.spending(runId), jobs };
   }
 }

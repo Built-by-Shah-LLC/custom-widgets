@@ -55,6 +55,8 @@ vi.mock('@/components/ui/Toast', () => ({
 }));
 
 import { WidgetEditor } from './WidgetEditor';
+// Timestamp requests are tested separately from editor save/search fixtures.
+vi.mock('./BusinessRefreshTimestamp', () => ({ BusinessRefreshTimestamp: () => null }));
 
 const mounted: MountedView[] = [];
 

@@ -375,7 +375,7 @@ export async function syncBusinessReviews(
           preservedImages: imageStorage.preservedImages,
         },
       },
-      reviews_last_synced_at: syncedAt,
+      reviews_last_attempted_at: syncedAt,
       updated_at: syncedAt,
     })
     .eq('id', business.id);
@@ -407,6 +407,12 @@ export async function syncBusinessReviews(
     .eq('id', widget.id);
     if (widgetUpdateError) throw new Error(`Widget review cache update failed: ${widgetUpdateError.message}`);
     updatedWidgets.push({ id: widget.id });
+  }
+
+  // Partial results and failed publication must not advance last success.
+  if (complete) {
+    const { error } = await supabase.from('businesses').update({ reviews_last_synced_at: syncedAt }).eq('id', business.id);
+    if (error) throw new Error('Could not record successful review refresh');
   }
 
   return {

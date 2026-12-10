@@ -19,6 +19,7 @@ import { ReviewFetchButton } from './ReviewFetchButton';
 import { ReviewPhotoMigrationButton } from './ReviewPhotoMigrationButton';
 import type { BusinessOption } from './tabs';
 import type { ReviewLoadStatus } from './review-sync-status';
+import { BusinessRefreshTimestamp } from './BusinessRefreshTimestamp';
 
 export interface CarouselTabProps {
   config: WidgetConfig;
@@ -125,6 +126,7 @@ export function ContentTab({
                   {selectedBusinessId ? (business?.name || 'Business') : 'No business selected'}
                 </div>
                 <div className="truncate text-xs text-[var(--color-text-secondary)]">{business?.address ?? ''}</div>
+                <BusinessRefreshTimestamp key={selectedBusinessId} businessId={selectedBusinessId} busy={reviewFetching || photoMigrating} />
                 {reviewLoadStatus && (
                   <div className={`mt-1 flex items-center gap-1.5 text-xs ${reviewLoadStatus.state === 'error' ? 'text-[var(--color-danger)]' : reviewLoadStatus.state === 'partial' ? 'text-amber-700' : reviewLoadStatus.state === 'complete' ? 'text-emerald-700' : 'text-[var(--color-text-secondary)]'}`}>
                     {reviewLoadStatus.state === 'loading' && <span className="h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent" />}

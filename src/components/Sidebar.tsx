@@ -4,9 +4,11 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { logout } from '@/app/logout/actions';
 import { SettingsIcon } from '@/components/SettingsIcon';
+import { History } from 'lucide-react';
 
 const navItems = [
   { href: '/', label: 'Dashboard', icon: DashboardIcon },
+  { href: '/review-refreshes', label: 'Review refreshes', icon: History },
   { href: '/settings', label: 'Settings', icon: SettingsIcon },
 ];
 

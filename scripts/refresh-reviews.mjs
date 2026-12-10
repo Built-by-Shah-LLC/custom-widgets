@@ -13,6 +13,7 @@ if ([...args].some(arg => !allowed.has(arg)) || (args.has('--execute') && args.h
   process.exit(1);
 }
 let client;
+let executionId;
 const workers = [];
 try {
   assertTarget(process.env);
@@ -40,7 +41,10 @@ try {
       const run = await store.getRun();
       if (!run) result = { skipped: 'Next ten-day refresh is not due' };
       else {
-        await client.query('update review_refresh.runs set pause_reason=null where id=$1', [run.id]);
+        await client.query('update review_refresh.runs set pause_reason=null,worker_started_at=coalesce(worker_started_at,now()),heartbeat_at=now(),dispatch_error=null where id=$1', [run.id]);
+        executionId = (await client.query(`insert into review_refresh.executions(run_id,github_run_id,github_attempt,trigger)
+          values($1,$2,$3,$4) returning id`, [run.id,process.env.GITHUB_RUN_ID || null,
+          process.env.GITHUB_RUN_ATTEMPT ? Number(process.env.GITHUB_RUN_ATTEMPT) : null,process.env.GITHUB_EVENT_NAME || 'local'])).rows[0].id;
         const stop = new AbortController();
         const concurrency = Math.min(3, maxRequests);
         for (let index = 0; index < concurrency; index++) {
@@ -82,6 +86,11 @@ try {
   console.error(safeFailure(error));
   process.exitCode = 1;
 } finally {
+  if (executionId) {
+    try { await client.query('update review_refresh.executions set finished_at=now(),status=$2 where id=$1',
+      [executionId,process.exitCode ? 'failed' : 'completed']); }
+    catch { console.error('Could not finalize execution record'); process.exitCode = 1; }
+  }
   await Promise.allSettled(workers.map(worker => worker.end()));
   await client?.end();
 }

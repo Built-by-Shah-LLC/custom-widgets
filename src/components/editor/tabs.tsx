@@ -18,6 +18,7 @@ import { ExcludeReviewsPicker } from './ExcludeReviewsPicker';
 import { ReviewFetchButton } from './ReviewFetchButton';
 import { ReviewPhotoMigrationButton } from './ReviewPhotoMigrationButton';
 import type { ReviewLoadStatus } from './review-sync-status';
+import { BusinessRefreshTimestamp } from './BusinessRefreshTimestamp';
 
 export interface BusinessOption {
   id: string;
@@ -136,6 +137,7 @@ export function ContentTab({
               <div className="min-w-0">
                 <div className="text-sm font-semibold break-words text-[var(--color-text-primary)]">{selectedBusinessId ? (businessName || 'Business') : 'No business selected'}</div>
                 <div className="truncate text-xs text-[var(--color-text-secondary)]">{businessAddress ?? ''}</div>
+                <BusinessRefreshTimestamp key={selectedBusinessId} businessId={selectedBusinessId} busy={reviewFetching || photoMigrating} />
                 {reviewLoadStatus && (
                   <div className={`mt-1 flex items-center gap-1.5 text-xs ${reviewLoadStatus.state === 'error' ? 'text-[var(--color-danger)]' : reviewLoadStatus.state === 'partial' ? 'text-amber-700' : reviewLoadStatus.state === 'complete' ? 'text-emerald-700' : 'text-[var(--color-text-secondary)]'}`}>
                     {reviewLoadStatus.state === 'loading' && <span className="h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent" />}
