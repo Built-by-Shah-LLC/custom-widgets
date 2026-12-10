@@ -149,6 +149,7 @@ export async function publishJob(store, job) {
       scrapedo_data_id=coalesce($4,scrapedo_data_id),review_sync_status=$5,
       review_sync_target=$6,review_sync_fetched=$7,review_sync_stop_reason=$8,
       review_sync_diagnostics=$9,updated_at=now(),
+      reviews_last_attempted_at=now(),
       reviews_last_synced_at=case when $5='complete' then now() else reviews_last_synced_at end
       where id=$1`, [job.business_id, job.metadata.reviews ?? null, job.metadata.rating ?? null,
       job.metadata.data_id ?? null, job.terminal_status, job.target, fetched, job.error,

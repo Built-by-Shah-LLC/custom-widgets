@@ -1,5 +1,63 @@
 # Automatic review refresh
 
+## Admin history and manual starts
+
+The admin sidebar's **Review refreshes** page lists one row per cycle. Select a
+cycle for all business outcomes, image warnings, review targets, timestamps and
+widget links. Both tables use cursor pagination with automatic load-on-scroll
+and a keyboard-accessible Load more button. Search and filters run in the
+database; changing them resets pagination. Date filters use UTC calendar dates;
+timestamps display in the viewer's local timezone, with UTC available on hover.
+
+Apply `20261210095742_review_refresh_history.sql` before deploying these screens
+or the updated worker. It adds private execution history and narrow service-role
+RPCs. Anonymous and ordinary authenticated users cannot call these RPCs. The
+admin routes verify the user's server-trusted admin role; the trigger also
+requires a same-origin POST. The private schema must remain unexposed.
+
+For immediate **Refresh all businesses**, configure the server-only Vercel
+Production variable `REVIEW_REFRESH_GITHUB_TOKEN` and redeploy. Use a fine-grained
+token restricted to `Built-by-Shah-LLC/custom-widgets`, with Actions read/write.
+The application dispatches only `refresh-reviews.yml` on `main`, in execute mode.
+Without this credential the button is disabled and the page explains why;
+history, timestamps and the existing automatic scheduler remain available.
+
+The button asks for confirmation because it consumes scraper credits. It creates
+one durable manual cycle under the schedule row lock, then dispatches GitHub
+immediately. It resumes an existing active cycle rather than creating a second
+one. Repeated dispatches are throttled and the coordinator lock still prevents
+overlapping workers. A new manual cycle resets the next due date to ten days
+from its creation; all existing credit guards remain in force. GitHub can queue
+a dispatch, so requested/worker-started/finished times are shown separately.
+If dispatch fails or times out, the saved cycle and a readable error remain
+visible. An ordinary scheduled worker can also resume it. Retry starts do not
+reset the ledger or business results. Manual requests have a five-minute
+new-cycle cooldown; dispatch retries have a one-minute cooldown.
+
+Both review editors display the business's **last successful review refresh**.
+Partial results preserve this value. Manual publication failures do not advance
+it. Existing ambiguous partial timestamps are cleared unless a successful
+worker job supplies a verifiable previous date. Image warnings are shown
+separately in history: review fetching may finish while some images fail.
+
+History covers all-business worker cycles, including those requested in the
+app. Existing individual-business editor fetches update the business timestamp
+but do not become all-business history rows. Old cycle/job records are retained;
+unknown historic business-start times display as a dash. GitHub execution links
+are recorded only after this release. Historical business names are snapshotted
+and removing a business no longer removes its job history. A deleted business's
+pending job is marked failed on the next worker claim pass.
+
+Verify with `node scripts/verify-refresh-history.mjs` before applying the migration
+(rollback-only database checks), `npm run test`, and
+`npx playwright test --config playwright.refresh.config.ts`, plus lint/build and
+the existing widget-loader suite. The new browser suite uses synthetic fixtures
+and cannot start a real GitHub run or spend scraper credits.
+
+Rollback: remove the dispatch token to disable manual starts (redeploy the app),
+or revert the app/worker code. Retain the additive database history and ledger.
+The scheduling flag described below independently controls scheduled workers.
+
 GitHub Actions wakes hourly at minute 17. Supabase stores a ten-day cycle, one
 job per business, page checkpoints, review IDs seen in that cycle and a credit
 ledger. Every business is included, even if it has no widget. Each refresh fetches

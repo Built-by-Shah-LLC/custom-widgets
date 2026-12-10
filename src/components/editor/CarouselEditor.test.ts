@@ -55,6 +55,8 @@ vi.mock('@/components/ui/Toast', () => ({
 }));
 
 import { CarouselEditor } from './CarouselEditor';
+// Timestamp requests are tested separately from editor save/search fixtures.
+vi.mock('./BusinessRefreshTimestamp', () => ({ BusinessRefreshTimestamp: () => null }));
 
 const mounted: MountedView[] = [];
 const initialReview: Review = {
