@@ -5,8 +5,10 @@ import tailwindcss from '@tailwindcss/postcss';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 const runId = '519cbe8c-cbaf-49dd-b2f1-d796c7dfbde5';
-let script: string, css: string;
+let script: string, css: string, shellClass: string;
 test.beforeAll(async () => {
+  shellClass = readFileSync('src/app/layout.tsx', 'utf8').match(/<main className="([^"]+)"/)?.[1] || '';
+  if (!shellClass) throw new Error('Application shell class was not found');
   const bundle = await build({
     stdin: {
       contents: `import React from 'react';import {createRoot} from 'react-dom/client';import {ReviewRefreshHistory} from './src/components/ReviewRefreshHistory';import {BusinessRefreshTimestamp} from './src/components/editor/BusinessRefreshTimestamp';
@@ -147,7 +149,7 @@ async function fixture(
     }
     await route.fulfill({
       contentType: 'text/html',
-      body: `<html><head><style>${css}</style></head><body><main id="root" style="margin-left:64px;min-width:0"></main><script>${script}</script></body></html>`,
+      body: `<html><head><style>${css}</style></head><body><div class="flex min-h-screen"><aside class="fixed left-0 w-16"></aside><main id="root" class="${shellClass}"></main></div><script>${script}</script></body></html>`,
     });
   });
   await page.goto(

@@ -34,7 +34,7 @@ export default async function RootLayout({
         {user ? (
           <div className="flex min-h-screen bg-[var(--color-bg-secondary)] text-[var(--color-text-primary)]">
             <Sidebar />
-            <main className="ml-16 flex-1">
+            <main className="ml-16 min-w-0 flex-1">
               <ErrorBoundary scope="admin-shell">{children}</ErrorBoundary>
             </main>
           </div>
