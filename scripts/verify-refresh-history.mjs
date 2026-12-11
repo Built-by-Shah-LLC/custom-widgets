@@ -26,6 +26,22 @@ try {
     'utf8',
   );
   await db.query(migration.replace(/^BEGIN;/, '').replace(/COMMIT;\s*$/, ''));
+  const safeUpdateMigration = await readFile(
+    new URL(
+      '../supabase/migrations/20261211094047_review_refresh_request_safe_update.sql',
+      import.meta.url,
+    ),
+    'utf8',
+  );
+  await db.query(
+    safeUpdateMigration.replace(/^BEGIN;/m, '').replace(/COMMIT;\s*$/, ''),
+  );
+  // Match PostgREST's session protection when the test database permits it.
+  // Production also requires a real API/button check: direct SQL alone misses
+  // session-preloaded extensions on the authenticator role.
+  if (process.env.REVIEW_REFRESH_TEST_SAFEUPDATE === 'true') {
+    await db.query("LOAD 'safeupdate'");
+  }
   const privileges = (
     await db.query(`select has_function_privilege('anon','public.review_refresh_history(uuid,text,text,text,timestamptz,timestamptz,jsonb,integer)','execute') anon,
  has_function_privilege('authenticated','public.review_refresh_request(uuid)','execute') authenticated,
