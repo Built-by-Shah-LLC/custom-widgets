@@ -22,6 +22,13 @@ The application dispatches only `refresh-reviews.yml` on `main`, in execute mode
 Without this credential the button is disabled and the page explains why;
 history, timestamps and the existing automatic scheduler remain available.
 
+Apply `20261211094047_review_refresh_request_safe_update.sql` before enabling
+manual starts. PostgREST loads `safeupdate`, so the schedule update must explicitly
+target `WHERE singleton=true`. Verify a real authenticated app start after adding
+the credential; a direct database test does not reproduce API session extensions.
+On a disposable database that permits loading the extension, set
+`REVIEW_REFRESH_TEST_SAFEUPDATE=true` for `scripts/verify-refresh-history.mjs`.
+
 The button asks for confirmation because it consumes scraper credits. It creates
 one durable manual cycle under the schedule row lock, then dispatches GitHub
 immediately. It resumes an existing active cycle rather than creating a second
