@@ -23,8 +23,10 @@ const buttonBase =
   'ui-focus-ring inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50';
 const button = `${buttonBase} border-[var(--color-border)] hover:bg-[var(--color-bg-hover)]`;
 const primaryButton = `${buttonBase} border-transparent bg-[var(--color-accent)] text-white hover:bg-[var(--color-accent-hover)]`;
+const outlineFocus =
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent-dark)]';
 const link =
-  'ui-focus-ring text-[var(--color-accent-dark)] hover:text-[var(--color-accent-hover)] underline';
+  `${outlineFocus} text-[var(--color-accent-dark)] hover:text-[var(--color-accent-hover)] underline`;
 export function RefreshDate({ value }: { value: string | null | undefined }) {
   if (!value) return <span>—</span>;
   return (
@@ -487,7 +489,7 @@ function HistoryResults({
         </div>
       )}
       <div
-        className="ui-focus-ring table-scroll-container overflow-x-auto rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-primary)]"
+        className={`${outlineFocus} table-scroll-container overflow-x-auto rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-primary)]`}
         role="region"
         aria-label={detail ? 'Business results' : 'Refresh history'}
         tabIndex={0}
@@ -569,7 +571,7 @@ function HistoryResults({
       </div>
       {detail && data && (
         <details className="mt-4 rounded-xl border border-[var(--color-border)] p-4">
-          <summary className="ui-focus-ring cursor-pointer text-sm font-medium">
+          <summary className={`${outlineFocus} cursor-pointer text-sm font-medium`}>
             Worker executions ({data.meta.executions?.length || 0})
           </summary>
           <p className="mt-3 text-xs text-[var(--color-text-secondary)]">
