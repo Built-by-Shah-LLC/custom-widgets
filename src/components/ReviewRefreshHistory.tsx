@@ -18,9 +18,13 @@ import {
 } from '@/lib/refresh-history';
 
 const field =
-  'min-h-10 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-primary)] px-3 text-sm text-[var(--color-text-primary)] focus:outline-2 focus:outline-blue-500';
-const button =
-  'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-[var(--color-border)] px-4 py-2 text-sm font-medium hover:bg-[var(--color-bg-hover)] disabled:cursor-not-allowed disabled:opacity-50';
+  'ui-focus-ring min-h-10 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-primary)] px-3 text-sm text-[var(--color-text-primary)]';
+const buttonBase =
+  'ui-focus-ring inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50';
+const button = `${buttonBase} border-[var(--color-border)] hover:bg-[var(--color-bg-hover)]`;
+const primaryButton = `${buttonBase} border-transparent bg-[var(--color-accent)] text-white hover:bg-[var(--color-accent-hover)]`;
+const link =
+  'ui-focus-ring text-[var(--color-accent-dark)] hover:text-[var(--color-accent-hover)] underline';
 export function RefreshDate({ value }: { value: string | null | undefined }) {
   if (!value) return <span>—</span>;
   return (
@@ -34,12 +38,12 @@ export function RefreshDate({ value }: { value: string | null | undefined }) {
 }
 function Status({ value }: { value: string }) {
   const color = ['complete', 'completed'].includes(value)
-    ? 'bg-emerald-50 text-emerald-800'
+    ? 'bg-[var(--color-accent-light)] text-[var(--color-accent-dark)]'
     : ['partial', 'warnings', 'completed_with_errors', 'paused'].includes(value)
       ? 'bg-amber-50 text-amber-800'
       : value === 'failed'
         ? 'bg-red-50 text-red-800'
-        : 'bg-blue-50 text-blue-800';
+        : 'bg-[var(--color-accent-light)] text-[var(--color-accent-dark)]';
   return (
     <span
       className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${color}`}
@@ -72,7 +76,7 @@ export function ReviewRefreshHistory({ runId }: { runId?: string }) {
     <section className="mx-auto w-full max-w-7xl p-4 sm:p-8">
       {runId && (
         <Link
-          className="mb-5 inline-flex items-center gap-2 text-sm text-[var(--color-text-secondary)] hover:underline"
+          className={`mb-5 inline-flex items-center gap-2 text-sm ${link}`}
           href="/review-refreshes"
         >
           <ArrowLeft size={16} />
@@ -80,7 +84,7 @@ export function ReviewRefreshHistory({ runId }: { runId?: string }) {
         </Link>
       )}
       <div className="mb-6 flex items-start gap-3">
-        <div className="rounded-xl bg-blue-50 p-3 text-blue-700">
+        <div className="rounded-xl bg-[var(--color-accent-light)] p-3 text-[var(--color-accent-dark)]">
           <History size={24} />
         </div>
         <div>
@@ -343,7 +347,7 @@ function HistoryResults({
           </button>
           {!detail && (
             <button
-              className={`${button} bg-blue-600 text-white hover:bg-blue-700`}
+              className={primaryButton}
               disabled={triggering || !data?.meta.trigger_ready}
               onClick={() => setConfirming(true)}
             >
@@ -363,10 +367,10 @@ function HistoryResults({
         </p>
       )}
       {!detail && data?.meta.active && (
-        <p className="mb-4 rounded-lg bg-blue-50 p-3 text-sm text-blue-900">
+        <p className="mb-4 rounded-lg bg-[var(--color-accent-light)] p-3 text-sm text-[var(--color-accent-dark)]">
           An active cycle already exists.{' '}
           <a
-            className="underline"
+            className={link}
             href={`/review-refreshes/${data.meta.active.id}`}
           >
             View its progress
@@ -376,7 +380,7 @@ function HistoryResults({
       )}
       {confirming && (
         <div
-          className="mb-4 rounded-xl border border-blue-200 bg-blue-50 p-4 text-blue-950"
+          className="mb-4 rounded-xl border border-[var(--color-accent)] bg-[var(--color-accent-light)] p-4 text-[var(--color-accent-dark)]"
           role="region"
           aria-label="Confirm refresh"
         >
@@ -412,7 +416,7 @@ function HistoryResults({
         >
           {notice}{' '}
           {requestedRun && (
-            <a className="underline" href={`/review-refreshes/${requestedRun}`}>
+            <a className={link} href={`/review-refreshes/${requestedRun}`}>
               View run
             </a>
           )}
@@ -483,7 +487,7 @@ function HistoryResults({
         </div>
       )}
       <div
-        className="table-scroll-container overflow-x-auto rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-primary)]"
+        className="ui-focus-ring table-scroll-container overflow-x-auto rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-primary)]"
         role="region"
         aria-label={detail ? 'Business results' : 'Refresh history'}
         tabIndex={0}
@@ -565,7 +569,7 @@ function HistoryResults({
       </div>
       {detail && data && (
         <details className="mt-4 rounded-xl border border-[var(--color-border)] p-4">
-          <summary className="cursor-pointer text-sm font-medium">
+          <summary className="ui-focus-ring cursor-pointer text-sm font-medium">
             Worker executions ({data.meta.executions?.length || 0})
           </summary>
           <p className="mt-3 text-xs text-[var(--color-text-secondary)]">
@@ -583,7 +587,7 @@ function HistoryResults({
                 <RefreshDate value={e.finished_at} />
                 {e.github_run_id && /^\d+$/.test(e.github_run_id) && (
                   <a
-                    className="inline-flex items-center gap-1 text-blue-700 underline"
+                    className={`inline-flex items-center gap-1 ${link}`}
                     target="_blank"
                     rel="noreferrer"
                     href={`https://github.com/Built-by-Shah-LLC/custom-widgets/actions/runs/${e.github_run_id}`}
@@ -604,7 +608,7 @@ function RunRow({ run }: { run: RefreshRun }) {
     <tr className="hover:bg-[var(--color-bg-hover)]">
       <td className="px-4 py-4">
         <a
-          className="font-medium text-blue-700 underline underline-offset-4"
+          className={`font-medium underline-offset-4 ${link}`}
           href={`/review-refreshes/${run.id}`}
         >
           <RefreshDate value={run.started_at} />
@@ -640,7 +644,7 @@ function JobRow({ job }: { job: RefreshJob }) {
           {job.widgets.map((w) => (
             <a
               key={w.id}
-              className="text-xs font-normal text-blue-700 underline"
+              className={`text-xs font-normal ${link}`}
               href={`/widgets/${w.type === 'google_reviews_carousel' ? 'google-reviews-carousel' : 'google-reviews'}?id=${w.id}`}
             >
               {w.name}
