@@ -24,7 +24,7 @@ test.beforeAll(async () => {
   const source = readFileSync(filename,'utf8').replace('@import "tailwindcss";', '@import "tailwindcss" source(none);\n@source "../components/editor/FormDeliverySettings.tsx";\n@source "../components/editor/controls.tsx";');
   css = (await postcss([tailwindcss()]).process(source, {from:filename})).css;
 });
-async function embed(page: Page, failFirst = false) {
+async function embed(page: Page, failFirst = false, formRow: Record<string, unknown> = row) {
   const submissions: Record<string, unknown>[] = [];
   const errors: string[] = []; page.on('pageerror',e=>errors.push(e.message));
   let formLoads = 0;
@@ -38,11 +38,28 @@ async function embed(page: Page, failFirst = false) {
       return route.fulfill({status:failFirst && submissions.length===1 ? 503 : 200,headers:{'Access-Control-Allow-Origin':'https://client.example'},json:{ok:true,submissionId:'saved-lead'}});
     }
     if (url.origin !== 'https://client.example') return route.abort();
-    await route.fulfill({contentType:'text/html',body:`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;padding:12px"><div data-bbs-embed="${id}"></div><script>window.__BBS_WIDGET_DATA_BY_ORIGIN__={'https://widgets.example':{'${id}':${JSON.stringify(buildFormPayload(row))}}};</script><script src="https://widgets.example/widget.js"></script></body></html>`});
+    await route.fulfill({contentType:'text/html',body:`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;padding:12px"><div data-bbs-embed="${id}"></div><script>window.__BBS_WIDGET_DATA_BY_ORIGIN__={'https://widgets.example':{'${id}':${JSON.stringify(buildFormPayload(formRow))}}};</script><script src="https://widgets.example/widget.js"></script></body></html>`});
   });
   await page.goto('https://client.example/form');
   return { submissions, errors, formLoads: () => formLoads };
 }
+
+test('native checkbox and radio choices update and submit in the Preact embed', async ({ page }) => {
+  const state = await embed(page, false, { ...row, steps: [{ id: 'choices', heading: 'Choose options', fields: [
+    { id: 'areas', type: 'checkbox-group', label: 'Areas', required: true, options: [{ id: 'front', label: 'Front' }, { id: 'rear', label: 'Rear' }] },
+    { id: 'contact', type: 'radio', label: 'Contact method', required: true, options: [{ id: 'email', label: 'Email' }, { id: 'phone', label: 'Phone' }] },
+  ] }] });
+  await page.getByRole('checkbox', { name: 'Front', exact: true }).check();
+  await page.getByRole('checkbox', { name: 'Rear', exact: true }).check();
+  await page.getByRole('checkbox', { name: 'Rear', exact: true }).uncheck();
+  await page.getByRole('radio', { name: 'Email', exact: true }).check();
+  await page.getByRole('radio', { name: 'Phone', exact: true }).check();
+  await expect(page.getByRole('radio', { name: 'Email', exact: true })).not.toBeChecked();
+  await page.getByRole('button', { name: 'SUBMIT', exact: false }).click();
+  await expect(page.getByText('Thank you!', { exact: true })).toBeVisible();
+  expect(state.submissions[0].answers).toEqual({ areas: ['Front'], contact: 'Phone' });
+  expect(state.errors).toEqual([]);
+});
 test('real lazy embed validates steps and submits the public fingerprint and stable request ID',async({page},info)=>{
   const state=await embed(page,true);
   await expect(page.getByLabel('Full name')).toBeVisible();

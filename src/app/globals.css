@@ -406,6 +406,13 @@ a.ui-control,
   color: var(--color-accent-dark);
 }
 
+/* Keep native mobile input focus from zooming the editor viewport on iOS. */
+@media (width < 64rem) {
+  .widget-editor :is(input:not([type="color"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) {
+    font-size: 16px;
+  }
+}
+
 /* Prevent horizontal scrolling on mobile */
 html, body {
   overflow-x: hidden;

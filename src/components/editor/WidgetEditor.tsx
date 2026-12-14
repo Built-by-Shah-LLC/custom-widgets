@@ -243,7 +243,7 @@ export function WidgetEditor({
       onSave={save}
       previewLabel={widgetName}
       preview={
-        <div className="flex h-full items-center justify-center p-10">
+        <div className="flex min-h-full min-w-0 items-center justify-center p-3 lg:p-10">
           <GoogleReviewsWidget
             key={selectedId}
             widgetId={selectedId}

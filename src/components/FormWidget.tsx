@@ -438,7 +438,7 @@ export function FormWidget({
                       value={opt.label}
                       checked={checked}
                       data-bbs-field={field.id}
-                      onInput={() => setValue(field.id, opt.label)}
+                      onChange={() => setValue(field.id, opt.label)}
                       style={{
                         width: 18,
                         height: 18,
@@ -480,7 +480,7 @@ export function FormWidget({
                       value={opt.label}
                       checked={checked}
                       data-bbs-field={field.id}
-                      onInput={(e) => {
+                      onChange={(e) => {
                         const next = e.currentTarget.checked
                           ? [...selected, opt.label]
                           : selected.filter((v) => v !== opt.label);
