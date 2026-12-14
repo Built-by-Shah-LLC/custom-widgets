@@ -46,6 +46,7 @@ next-env.d.ts
 
 # generated widget bundle
 /public/widget.js
+/public/form-widget.js
 /public/widget-manifest.json
 /public/widget.*.js
 

@@ -68,13 +68,17 @@ async function writeStableManifest() {
   );
 }
 
+const formOptions = { ...buildOptions, entryPoints: [path.resolve(__dirname, '../src/embed/form-renderer.tsx')], outfile: path.join(publicDir, 'form-widget.js') };
 if (watch) {
   await writeStableManifest();
   const ctx = await esbuild.context(buildOptions);
   await ctx.watch();
+  const formCtx = await esbuild.context(formOptions);
+  await formCtx.watch();
   console.log('[custom-widgets] Watching for widget changes...');
 } else {
   const result = await esbuild.build(buildOptions);
+  await esbuild.build(formOptions);
   await writeStableManifest();
   const bytes = await fs.readFile(bundlePath);
   const largestInputs = Object.entries(result.metafile.inputs)

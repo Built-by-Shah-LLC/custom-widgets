@@ -77,6 +77,7 @@ export async function middleware(request: NextRequest) {
   if (
     // Provider POSTs authenticate via the raw-body GHL signature in the handler.
     (pathname === '/api/integrations/ghl/webhooks' && method.toUpperCase() === 'POST') ||
+    (pathname === '/api/form-delivery/process' && method.toUpperCase() === 'POST') ||
     isPublicEmbedPath(pathname, method) ||
     isPublicEmbedDataApi(pathname, method) ||
     isPublicFormSubmit(pathname, method) ||
@@ -136,6 +137,6 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    '/((?!api/embeds/widget\\.js$|widget\\.js$|widget\\.[a-f0-9]{16}\\.js$|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+    '/((?!api/embeds/widget\\.js$|form-widget\\.js$|widget\\.js$|widget\\.[a-f0-9]{16}\\.js$|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
   ],
 };

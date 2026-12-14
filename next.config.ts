@@ -16,6 +16,7 @@ const nextConfig: NextConfig = {
     return [
       '/api/embeds/widget.js',
       '/widget.js',
+      '/form-widget.js',
       '/:bundle(widget\\.[a-f0-9]{16}\\.js)',
     ].map((source) => ({ source, headers: scriptHeaders })).concat(
       ['/', '/login', '/settings/:path*', '/widgets/:path*'].map(source => ({ source, headers: [

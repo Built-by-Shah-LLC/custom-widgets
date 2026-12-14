@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+vi.mock('server-only', () => ({}));
 
 const calls = vi.hoisted(() => ({ db: vi.fn(), domains: vi.fn() }));
 vi.mock('@/lib/db', () => ({ supabase: { from: calls.db } }));

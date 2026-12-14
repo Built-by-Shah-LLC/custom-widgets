@@ -14,6 +14,7 @@
     "test": "npm run test:unit && npm run test:e2e && npm run test:e2e:ghl",
     "test:unit": "vitest run",
     "test:e2e": "playwright test --project=local",
+    "test:e2e:forms": "npm run build:widget && playwright test --config=playwright.form.config.ts",
     "test:e2e:ghl": "playwright test --config=playwright.ghl.config.ts",
     "test:e2e:loader": "npm run build:widget && playwright test --project=loader",
     "test:e2e:mutations": "E2E_RUN_MUTATIONS=true playwright test --project=mutation",

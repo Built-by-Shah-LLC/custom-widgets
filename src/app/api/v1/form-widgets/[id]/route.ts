@@ -1,4 +1,5 @@
 import { formWriteError } from '@/lib/webhook-safety';
+import { formPublicationError } from '@/lib/form-publication-validation';
 import { isUuid, writableError } from '@/lib/write-validation';
 import { NextResponse } from 'next/server';
 import { supabase } from '@/lib/db';
@@ -59,7 +60,7 @@ export async function GET(
     .maybeSingle();
 
   if (error) return publicWidgetUnavailable(access.corsHeaders);
-  if (!data) return publicWidgetNotFound(access.corsHeaders);
+  if (!data || data.published !== true) return publicWidgetNotFound(access.corsHeaders);
 
   return NextResponse.json(publicFormResponse(data), {
     headers: cachedPublicJsonHeaders(access.corsHeaders, id),
@@ -81,6 +82,12 @@ export async function PATCH(
 
   const formError = await formWriteError(body);
   if (formError) return NextResponse.json({ error: formError }, { status: 400 });
+  const current = await supabase.from('form_widgets').select('*').eq('id', id).maybeSingle();
+  if (current.error) return NextResponse.json({ error: 'Form unavailable' }, { status: 503 });
+  if (!current.data) return NextResponse.json({ error: 'Form not found' }, { status: 404 });
+  const publicationError = await formPublicationError({ ...current.data, ...body });
+  if (publicationError) return NextResponse.json({ error: publicationError }, { status: 400 });
+  body.store_submissions = true;
 
   // Prevent id tampering
   delete body.id;

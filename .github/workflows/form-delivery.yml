@@ -1,0 +1,31 @@
+name: Retry form deliveries
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: form-delivery
+  cancel-in-progress: false
+jobs:
+  deliver:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Process queued submissions
+        env:
+          WORKER_SECRET: ${{ secrets.FORM_DELIVERY_WORKER_SECRET }}
+        shell: bash
+        run: |
+          if [ -z "$WORKER_SECRET" ]; then
+            echo 'Form delivery worker not configured.'
+            exit 0
+          fi
+          for attempt in 1 2 3; do
+            response=$(curl --fail-with-body --silent --show-error --max-time 65 \
+              -X POST -H "Authorization: Bearer $WORKER_SECRET" \
+              https://builtbyshahwidgets.com/api/form-delivery/process)
+            echo "$response"
+            if echo "$response" | jq -e '.processed == false' >/dev/null; then break; fi
+          done
