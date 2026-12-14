@@ -12,8 +12,11 @@ import { NO_STORE_HEADERS } from '@/lib/cache-headers';
 import * as formConfig from '@/lib/form-config';
 import { clientIp, createRateLimiter } from '@/lib/rate-limit';
 import { formWidgetsEnabled } from '@/lib/form-widgets-enabled';
+import { mappingError, contactAnswers } from '@/lib/form-ghl-mapping';
+import { deliverNextFormSubmission } from '@/lib/form-ghl-delivery';
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
 
 // Strict UUID so an invalid id is rejected before hitting the DB.
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -127,6 +130,7 @@ export async function POST(
     answers?: unknown;
     meta?: Record<string, unknown>;
     schemaFingerprint?: unknown;
+    requestId?: unknown;
   };
   try {
     body = await request.json();
@@ -152,6 +156,9 @@ export async function POST(
     );
   }
   const answers = body.answers as Record<string, unknown>;
+  if (typeof body.requestId !== 'string' || !UUID_RE.test(body.requestId)) {
+    return NextResponse.json({ error: 'A valid requestId is required' }, { status: 400, headers: headers(true) });
+  }
 
   const { data: row, error: loadError } = await supabase
     .from('form_widgets')
@@ -159,7 +166,7 @@ export async function POST(
     .eq('id', id)
     .maybeSingle();
 
-  if (loadError || !row) {
+  if (loadError || !row || row.published !== true) {
     return NextResponse.json(
       { error: 'Form not found' },
       { status: 404, headers: headers(true) }
@@ -167,6 +174,7 @@ export async function POST(
   }
 
   const config = formConfig.formFromDbRow(row);
+  if (mappingError(config)) return NextResponse.json({ error: 'Form delivery is not configured' }, { status: 503, headers: headers(true) });
 
   const suppliedFingerprint =
     typeof body.schemaFingerprint === 'string' ? body.schemaFingerprint : null;
@@ -268,25 +276,33 @@ export async function POST(
   const submittedAt = new Date().toISOString();
   const summary = formConfig.summarizeAnswers(allFields, storedAnswers);
 
-  // 1) Store (recommended — enables the submissions viewer later).
-  if (config.storeSubmissions) {
-    const { error: insertError } = await supabase
-      .from('form_submissions')
-      .insert({
-        form_widget_id: row.id,
-        answers: storedAnswers,
-        meta: sanitizedMeta,
-      });
-    if (insertError) {
-      console.error('[form-submit] store failed', insertError.message);
-      return NextResponse.json(
-        { error: 'Storage failed' },
-        { status: 500, headers: headers(true) }
-      );
-    }
+  // Resolve routing from private server-owned business configuration only.
+  const business = await supabase.from('businesses').select('ghl_location_id,ghl_submission_field_id').eq('id', config.businessId).maybeSingle();
+  if (business.error || !business.data?.ghl_location_id || !business.data?.ghl_submission_field_id) {
+    return NextResponse.json({ error: 'Form delivery is not configured' }, { status: 503, headers: headers(true) });
+  }
+  const contact = contactAnswers(config.ghlFieldMapping, storedAnswers);
+  if (!contact.email && !contact.phone) return NextResponse.json({ error: 'Email or phone is required' }, { status: 400, headers: headers(true) });
+  const receipt = await supabase.rpc('form_accept_submission', {
+    p_form: id, p_request: body.requestId, p_answers: storedAnswers, p_meta: sanitizedMeta,
+    p_summary: Object.values(summary), p_revision: row.updated_at,
+    p_location: business.data.ghl_location_id, p_summary_field: business.data.ghl_submission_field_id,
+    p_payload: { ...contact, locationId: business.data.ghl_location_id,
+      customFields: [{ id: business.data.ghl_submission_field_id, fieldValue: JSON.stringify({
+        form: row.name, requestId: body.requestId, submittedAt,
+        answers: storedAnswers, summary: Object.values(summary),
+      }) }] },
+  });
+  if (receipt.error || !receipt.data?.id) {
+    const conflict = receipt.error?.message.includes('request_conflict');
+    return NextResponse.json({ error: conflict ? 'Request already used with different answers' : 'Unable to save submission. Please retry.' },
+      { status: conflict ? 409 : 503, headers: headers(true) });
   }
 
   after(async () => {
+  try { await deliverNextFormSubmission(receipt.data.id); }
+  catch { console.warn('[form-submit] delivery queued for retry'); }
+  if (receipt.data.duplicate) return;
   // 2) Webhook delivery (best effort — never fail the submission for it).
   if (config.submitWebhookUrl && process.env.DISABLE_EXTERNAL_DELIVERIES !== 'true') {
     await postWebhook(config.submitWebhookUrl, {
@@ -308,7 +324,7 @@ export async function POST(
   }
 
   });
-  return NextResponse.json({ ok: true }, { headers: headers(true) });
+  return NextResponse.json({ ok: true, submissionId: receipt.data.id }, { headers: headers(true) });
 }
 
 async function postWebhook(

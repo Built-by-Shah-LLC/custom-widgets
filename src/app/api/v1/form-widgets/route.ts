@@ -1,4 +1,5 @@
 import { formWriteError } from '@/lib/webhook-safety';
+import { formPublicationError } from '@/lib/form-publication-validation';
 import { writableError } from '@/lib/write-validation';
 import { NextResponse } from 'next/server';
 import { supabase } from '@/lib/db';
@@ -20,6 +21,9 @@ export async function POST(request: Request) {
 
   const formError = await formWriteError(body);
   if (formError) return NextResponse.json({ error: formError }, { status: 400 });
+  const publicationError = await formPublicationError(body);
+  if (publicationError) return NextResponse.json({ error: publicationError }, { status: 400 });
+  body.store_submissions = true;
 
   // Never trust client-supplied identity fields
   delete body.id;

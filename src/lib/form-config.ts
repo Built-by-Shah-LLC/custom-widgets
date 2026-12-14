@@ -1,4 +1,5 @@
 import { safePattern } from './form-safety';
+import type { ContactMapping } from './form-ghl-mapping';
 // Multi-Step Form widget configuration types + defaults.
 // Mirrors the `form_widgets` table columns in
 // supabase/migrations/017_form_widgets.sql. Steps and fields are a nested,
@@ -141,6 +142,9 @@ export interface FormConfig {
   progressStyle: ProgressStyle;
 
   // Submission behavior
+  businessId: string;
+  published: boolean;
+  ghlFieldMapping: ContactMapping;
   submitWebhookUrl: string;
   submitEmail: string;
   storeSubmissions: boolean;
@@ -155,6 +159,9 @@ export interface FormConfig {
 }
 
 export interface FormPrivateDeliveryFieldPresence {
+  businessId?: boolean;
+  published?: boolean;
+  ghlFieldMapping?: boolean;
   submitWebhookUrl: boolean;
   submitEmail: boolean;
   storeSubmissions: boolean;
@@ -337,6 +344,9 @@ export const defaultFormConfig: FormConfig = {
   showProgress: false,
   progressStyle: 'bar',
 
+  businessId: '',
+  published: false,
+  ghlFieldMapping: {},
   submitWebhookUrl: '',
   submitEmail: '',
   storeSubmissions: true,
@@ -360,6 +370,9 @@ export function formFromDbRow(row: Record<string, any>): FormConfig {
     steps: Array.isArray(row.steps) ? (row.steps as FormStep[]) : [],
 
     __privateDeliveryFieldsPresent: {
+      businessId: Object.prototype.hasOwnProperty.call(row, 'business_id'),
+      published: Object.prototype.hasOwnProperty.call(row, 'published'),
+      ghlFieldMapping: Object.prototype.hasOwnProperty.call(row, 'ghl_field_mapping'),
       submitWebhookUrl: Object.prototype.hasOwnProperty.call(row, 'submit_webhook_url'),
       submitEmail: Object.prototype.hasOwnProperty.call(row, 'submit_email'),
       storeSubmissions: Object.prototype.hasOwnProperty.call(row, 'store_submissions'),
@@ -406,6 +419,9 @@ export function formFromDbRow(row: Record<string, any>): FormConfig {
     showProgress: row.show_progress ?? false,
     progressStyle: row.progress_style ?? 'bar',
 
+    businessId: row.business_id ?? '',
+    published: row.published === true,
+    ghlFieldMapping: row.ghl_field_mapping ?? {},
     submitWebhookUrl: row.submit_webhook_url ?? '',
     submitEmail: row.submit_email ?? '',
     storeSubmissions: row.store_submissions ?? true,
@@ -479,6 +495,9 @@ export function formToDbRow(config: FormConfig): Record<string, unknown> {
   };
 
   const privateFields = config.__privateDeliveryFieldsPresent;
+  if (!privateFields || privateFields.businessId) row.business_id = config.businessId || null;
+  if (!privateFields || privateFields.published) row.published = config.published;
+  if (!privateFields || privateFields.ghlFieldMapping) row.ghl_field_mapping = config.ghlFieldMapping;
   if (!privateFields || privateFields.submitWebhookUrl) {
     row.submit_webhook_url = config.submitWebhookUrl;
   }

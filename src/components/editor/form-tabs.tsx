@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { FormDeliverySettings } from './FormDeliverySettings';
 import type { FormConfig, FormField, FormFieldType, VisibilityOperator } from '@/lib/form-config';
 import type { FormStep } from '@/lib/form-config';
 import type { FormStepsApi } from './FormEditor';
@@ -835,18 +836,10 @@ export function StyleTab({ config, update }: FormEditorTabProps) {
 export function SettingsTab({ config, update }: FormEditorTabProps) {
   return (
     <>
+      <FormDeliverySettings config={config} update={update} />
       <Section title="Where submissions go">
         <Card>
-          <Field label="Store submissions in the database (recommended)">
-            <div className="pt-2">
-              <input
-                type="checkbox"
-                checked={config.storeSubmissions}
-                onChange={(e) => update('storeSubmissions', e.target.checked)}
-                className="h-4 w-4 accent-[var(--color-accent)]"
-              />
-            </div>
-          </Field>
+          <p className="text-sm">Submissions are always stored before delivery. Webhook and email notifications below are optional, best effort additions.</p>
           <Field label="Webhook URL (optional)">
             <TextInput
               value={config.submitWebhookUrl}

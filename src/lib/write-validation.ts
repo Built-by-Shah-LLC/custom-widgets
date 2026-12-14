@@ -13,7 +13,8 @@ export function writableError(body: unknown, table: keyof typeof columns, create
     if (create && table === 'widgets' && key === 'widget_type') {
       if (!['google_reviews', 'google_reviews_carousel'].includes(String(value))) return 'Invalid widget type';
     } else if (!columns[table].has(key)) return `Field is not writable: ${key}`;
-    if (key === 'business_id' && (typeof value !== 'string' || !isUuid(value))) return 'Invalid business id';
+    if (key === 'business_id' && !(table === 'form_widgets' && value === null) && (typeof value !== 'string' || !isUuid(value))) return 'Invalid business id';
+    if (key === 'published' && typeof value !== 'boolean') return 'Invalid publication setting';
   }
   return null;
 }

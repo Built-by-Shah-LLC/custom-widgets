@@ -1,7 +1,7 @@
 'use client';
 import { safeHttpUrl } from '@/lib/form-safety';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useRef } from 'react';
 import type { CSSProperties } from 'react';
 import type { FormConfig, FormField, FormStep } from '@/lib/form-config';
 import {
@@ -61,6 +61,8 @@ export function FormWidget({
   const [status, setStatus] = useState<'form' | 'submitting' | 'success' | 'error'>('form');
   const [errorMsg, setErrorMsg] = useState('');
   const [previewState, setPreviewState] = useState(false);
+  const attempt = useRef<{ answers: string; id: string } | null>(null);
+  const submitting = useRef(false);
 
   const visibleSteps = useMemo(
     () => config.steps.filter((step) => stepVisible(step, answers)),
@@ -125,6 +127,7 @@ export function FormWidget({
   };
 
   const submit = async () => {
+    if (submitting.current) return;
     const allErrors = validateAll();
     if (Object.keys(allErrors).length > 0) {
       // Jump back to the first offending step.
@@ -146,14 +149,18 @@ export function FormWidget({
     }
 
     setStatus('submitting');
+    submitting.current = true;
     setErrorMsg('');
     try {
+      const serialized = JSON.stringify(answers);
+      if (!attempt.current || attempt.current.answers !== serialized) attempt.current = { answers: serialized, id: crypto.randomUUID() };
       const res = await fetch(
         `${apiOrigin}/api/forms/${widgetId}/submit`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
+            requestId: attempt.current.id,
             answers,
             ...(schemaFingerprint ? { schemaFingerprint } : {}),
             meta: {
@@ -188,6 +195,8 @@ export function FormWidget({
           ? err.message
           : config.errorMessage || 'Something went wrong. Please try again.'
       );
+    } finally {
+      submitting.current = false;
     }
   };
 
@@ -379,7 +388,7 @@ export function FormWidget({
               value={value ?? ''}
               rows={4}
               placeholder={field.placeholder}
-              onChange={(e) => setValue(field.id, e.target.value)}
+              onInput={(e) => setValue(field.id, e.currentTarget.value)}
             />
             {error && <ErrorText config={config} message={error} />}
           </>
@@ -391,7 +400,7 @@ export function FormWidget({
             <select
               {...sharedInput}
               value={value ?? ''}
-              onChange={(e) => setValue(field.id, e.target.value)}
+              onInput={(e) => setValue(field.id, e.currentTarget.value)}
             >
               <option value="">{field.placeholder || CHOICE_LABELS.select}</option>
               {(field.options ?? []).map((opt) => (
@@ -429,7 +438,7 @@ export function FormWidget({
                       value={opt.label}
                       checked={checked}
                       data-bbs-field={field.id}
-                      onChange={() => setValue(field.id, opt.label)}
+                      onInput={() => setValue(field.id, opt.label)}
                       style={{
                         width: 18,
                         height: 18,
@@ -471,8 +480,8 @@ export function FormWidget({
                       value={opt.label}
                       checked={checked}
                       data-bbs-field={field.id}
-                      onChange={(e) => {
-                        const next = e.target.checked
+                      onInput={(e) => {
+                        const next = e.currentTarget.checked
                           ? [...selected, opt.label]
                           : selected.filter((v) => v !== opt.label);
                         setValue(field.id, next);
@@ -503,7 +512,7 @@ export function FormWidget({
               inputMode="tel"
               autoComplete="tel"
               placeholder={field.placeholder}
-              onChange={(e) => setValue(field.id, formatPhone(e.target.value))}
+              onInput={(e) => setValue(field.id, formatPhone(e.currentTarget.value))}
             />
             {error && <ErrorText config={config} message={error} />}
           </>
@@ -518,7 +527,7 @@ export function FormWidget({
               value={value ?? ''}
               autoComplete="email"
               placeholder={field.placeholder}
-              onChange={(e) => setValue(field.id, e.target.value)}
+              onInput={(e) => setValue(field.id, e.currentTarget.value)}
             />
             {error && <ErrorText config={config} message={error} />}
           </>
@@ -533,7 +542,7 @@ export function FormWidget({
               value={value ?? ''}
               inputMode="numeric"
               placeholder={field.placeholder}
-              onChange={(e) => setValue(field.id, e.target.value)}
+              onInput={(e) => setValue(field.id, e.currentTarget.value)}
             />
             {error && <ErrorText config={config} message={error} />}
           </>
@@ -546,7 +555,7 @@ export function FormWidget({
               {...sharedInput}
               type="date"
               value={value ?? ''}
-              onChange={(e) => setValue(field.id, e.target.value)}
+              onInput={(e) => setValue(field.id, e.currentTarget.value)}
             />
             {error && <ErrorText config={config} message={error} />}
           </>
@@ -561,7 +570,7 @@ export function FormWidget({
               type="text"
               value={value ?? ''}
               placeholder={field.placeholder}
-              onChange={(e) => setValue(field.id, e.target.value)}
+              onInput={(e) => setValue(field.id, e.currentTarget.value)}
             />
             {error && <ErrorText config={config} message={error} />}
           </>
@@ -677,7 +686,7 @@ export function FormWidget({
                   autoComplete="off"
                   data-bbs-honeypot
                   value={String(answers['website'] ?? '')}
-                  onChange={(e) => setValue('website', e.target.value)}
+                  onInput={(e) => setValue('website', e.currentTarget.value)}
                 />
               </label>
             </div>

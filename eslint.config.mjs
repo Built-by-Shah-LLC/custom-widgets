@@ -14,6 +14,7 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Generated widget bundle
     "public/widget*.js",
+    "public/form-widget.js",
   ]),
 ]);
 

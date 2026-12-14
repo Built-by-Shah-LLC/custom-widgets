@@ -2,6 +2,7 @@ import type { ComponentType } from 'react';
 import { GoogleReviewsEmbed } from './components/GoogleReviewsEmbed';
 import { GoogleReviewsCarouselEmbed } from './components/GoogleReviewsCarouselEmbed';
 import { BeforeAfterEmbed } from './components/BeforeAfterEmbed';
+import { LazyFormEmbed } from './components/LazyFormEmbed';
 import type { BootstrapData } from './lib/bootstrap';
 
 export type WidgetComponent = ComponentType<{
@@ -86,7 +87,7 @@ export function getBootstrappedWidgetComponent(data: BootstrapData): WidgetCompo
     case 'before-after':
       return BeforeAfterEmbed as WidgetComponent;
     case 'form':
-      return null;
+      return LazyFormEmbed as WidgetComponent;
     case 'carousel':
       return GoogleReviewsCarouselEmbed as WidgetComponent;
     default:

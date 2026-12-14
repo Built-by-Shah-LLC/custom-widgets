@@ -20,4 +20,5 @@ export const GHL_MESSAGES: Record<string, string> = {
   not_configured: 'GoHighLevel setup is not ready yet. Contact your platform administrator.',
   storage_unavailable: 'Connection storage is unavailable. Contact your platform administrator.',
   failed: 'Unable to complete the GHL request. Please try again.',
+  invalid_contact_configuration: 'Check the contact mapping and submission custom field in the selected GHL sub-account.',
 };

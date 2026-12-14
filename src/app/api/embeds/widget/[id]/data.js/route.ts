@@ -120,7 +120,7 @@ export async function GET(
     payload = buildBeforeAfterPayload(
       beforeAfterResult.data as Record<string, unknown>
     );
-  } else if (!formResult.error && formResult.data) {
+  } else if (!formResult.error && formResult.data?.published === true) {
     payload = buildFormPayload(formResult.data as Record<string, unknown>);
   } else {
     if (widgetResult.error || beforeAfterResult.error || formResult.error) {

@@ -101,6 +101,9 @@ describe('public widget payloads', () => {
       submit_webhook_url: 'https://private.example/webhook',
       submit_email: 'private@example.com',
       store_submissions: false,
+      business_id: 'private-business',
+      ghl_field_mapping: { email: 'private-field' },
+      published: true,
       honeypot_enabled: true,
       success_message: 'Thanks',
     };
@@ -111,6 +114,9 @@ describe('public widget payloads', () => {
       expect(value).not.toHaveProperty('submit_webhook_url');
       expect(value).not.toHaveProperty('submit_email');
       expect(value).not.toHaveProperty('store_submissions');
+      expect(value).not.toHaveProperty('business_id');
+      expect(value).not.toHaveProperty('ghl_field_mapping');
+      expect(value).not.toHaveProperty('published');
     }
     expect(payload.schemaFingerprint).toMatch(/^[0-9a-f]{16}$/);
     expect(response.schemaFingerprint).toBe(payload.schemaFingerprint);

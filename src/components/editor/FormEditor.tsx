@@ -17,6 +17,7 @@ import { FormWidget } from '@/components/FormWidget';
 import { EditorShell, type EditorTabDef, type EditorTabMeta } from './EditorShell';
 import { contentEditorTab, settingsEditorTab, styleEditorTab } from './shared-tabs';
 import { ContentTab, SettingsTab, StepsTab, StyleTab } from './form-tabs';
+import { FormSubmissionHistory } from './FormDeliverySettings';
 import { liveCacheWarningFromText } from '@/lib/live-cache-warning';
 import { showToast } from '@/components/ui/Toast';
 
@@ -318,7 +319,7 @@ export function FormEditor({
       {activeTab === 'content' && <ContentTab {...tabProps} />}
       {activeTab === 'steps' && <StepsTab {...tabProps} />}
       {activeTab === 'style' && <StyleTab {...tabProps} />}
-      {activeTab === 'settings' && <SettingsTab {...tabProps} />}
+      {activeTab === 'settings' && <><SettingsTab {...tabProps} /><FormSubmissionHistory key={selectedId} widgetId={selectedId} /></>}
     </EditorShell>
   );
 }
