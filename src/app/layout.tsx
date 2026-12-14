@@ -24,12 +24,6 @@ export default async function RootLayout({
 
   return (
     <html lang="en">
-      <head>
-        <link
-          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
-          rel="stylesheet"
-        />
-      </head>
       <body className="antialiased">
         {user ? (
           <div className="flex min-h-screen bg-[var(--color-bg-secondary)] text-[var(--color-text-primary)]">

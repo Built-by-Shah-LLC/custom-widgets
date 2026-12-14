@@ -50,3 +50,55 @@ it('does not repeat optional notifications on idempotent replay', async () => {
   m.rpc.mockResolvedValue({ data: { id: 'saved-lead', duplicate: true } });
   expect((await submit()).status).toBe(200); await m.callbacks[0](); expect(m.webhook).not.toHaveBeenCalled(); expect(m.email).not.toHaveBeenCalled();
 });
+
+it('rejects stale schema and unknown answers before storage or notification', async () => {
+  expect((await submit({ schemaFingerprint: 'stale' })).status).toBe(409);
+  expect((await submit({ answers: { email: 'test@example.invalid', removedField: 'value' } })).status).toBe(409);
+  expect(m.rpc).not.toHaveBeenCalled(); expect(m.callbacks).toHaveLength(0);
+});
+
+it('drops honeypot submissions without storing or notifying', async () => {
+  row.honeypot_enabled = true;
+  const response = await submit({ meta: { honeypot: 'spam' } });
+  expect(response.status).toBe(200); expect(await response.json()).toEqual({ ok: true });
+  expect(m.rpc).not.toHaveBeenCalled(); expect(m.callbacks).toHaveLength(0);
+});
+
+it('validates required conditional fields only when visible and excludes hidden answers', async () => {
+  row.steps = [{ id: 'step', fields: [
+    { id: 'email', type: 'email', label: 'Email', required: true },
+    { id: 'details', type: 'text', label: 'Details', required: true,
+      visibilityRule: { field: 'email', operator: 'equals', value: 'show@example.invalid' } },
+  ] }];
+  expect((await submit({ answers: { email: 'show@example.invalid' } })).status).toBe(400);
+  expect(m.rpc).not.toHaveBeenCalled();
+  expect((await submit({ answers: { email: 'test@example.invalid', details: 'hidden stale answer' } })).status).toBe(200);
+  expect(m.rpc.mock.calls[0][1].p_answers).toEqual({ email: 'test@example.invalid' });
+});
+
+it('awaits notification work and logs failures without losing the saved receipt', async () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+  try {
+    m.deliver.mockRejectedValue(new Error('provider unavailable'));
+    m.webhook.mockRejectedValue(new Error('webhook unavailable'));
+    let finishEmail!: (value: unknown) => void;
+    m.email.mockImplementation(() => new Promise(resolve => { finishEmail = resolve; }));
+    expect((await submit()).status).toBe(200);
+    let finished = false;
+    const delivery = m.callbacks[0]().then(() => { finished = true; });
+    await vi.waitFor(() => expect(m.email).toHaveBeenCalledOnce());
+    expect(finished).toBe(false);
+    finishEmail({ error: { message: 'email unavailable' } });
+    await delivery;
+    expect(warn).toHaveBeenCalledWith('[form-submit] delivery queued for retry');
+    expect(warn.mock.calls.some(([message]) => String(message).includes('webhook delivery failed'))).toBe(true);
+    expect(error).toHaveBeenCalledWith('[form-submit] Resend error:', { message: 'email unavailable' });
+  } finally { warn.mockRestore(); error.mockRestore(); }
+});
+
+it('does not send optional notifications when external deliveries are disabled', async () => {
+  vi.stubEnv('DISABLE_EXTERNAL_DELIVERIES', 'true');
+  expect((await submit()).status).toBe(200); await m.callbacks[0]();
+  expect(m.webhook).not.toHaveBeenCalled(); expect(m.email).not.toHaveBeenCalled();
+});

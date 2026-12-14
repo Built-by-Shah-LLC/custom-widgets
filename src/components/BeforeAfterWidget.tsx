@@ -57,6 +57,7 @@ function ImageOrPlaceholder({
     );
   }
   return (
+    // eslint-disable-next-line @next/next/no-img-element -- Shared Preact embeds cannot use the Next.js image runtime.
     <img
       src={url}
       alt={alt}

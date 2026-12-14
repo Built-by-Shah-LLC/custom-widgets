@@ -3,6 +3,7 @@ import { type NextRequest, NextResponse } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 import { getSupabaseAnonKey, getSupabaseUrl } from '@/lib/supabase/env';
 import { formWidgetsEnabled } from '@/lib/form-widgets-enabled';
+import { hasRouteAdminGuard } from '@/lib/admin-route-policy';
 
 /** Embed script + bootstrap data — no session required. */
 function isPublicEmbedPath(pathname: string, method: string): boolean {
@@ -60,7 +61,7 @@ function isPublicFormSubmit(pathname: string, method: string): boolean {
   );
 }
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const method = request.method;
 
@@ -79,7 +80,9 @@ export async function middleware(request: NextRequest) {
     (pathname === '/api/integrations/ghl/webhooks' && method.toUpperCase() === 'POST') ||
     (pathname === '/api/form-delivery/process' && method.toUpperCase() === 'POST') ||
     isPublicEmbedPath(pathname, method) ||
-    isPublicEmbedDataApi(pathname, method) ||
+    (isPublicEmbedDataApi(pathname, method) && !(
+      /^\/api\/v1\/form-widgets\/[^/]+$/.test(pathname) && request.nextUrl.searchParams.get('view') === 'admin'
+    )) ||
     isPublicFormSubmit(pathname, method) ||
     isPublicAlertPath(pathname, method) ||
     isPublicWidgetTimingPath(pathname, method) ||
@@ -88,19 +91,37 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next({ request });
   }
 
+  // These exact handlers call requireAdmin themselves, including session refresh.
+  // Unknown routes/methods retain the fallback check below.
+  if (hasRouteAdminGuard(pathname, method)) {
+    const response = NextResponse.next({ request });
+    response.headers.set('Cache-Control', 'private, no-store');
+    return response;
+  }
+
   let response = NextResponse.next({ request });
+  function withSession(target: NextResponse) {
+    response.cookies.getAll().forEach(cookie => target.cookies.set(cookie));
+    for (const name of ['Cache-Control', 'Expires', 'Pragma']) {
+      const value = response.headers.get(name);
+      if (value) target.headers.set(name, value);
+    }
+    target.headers.set('Cache-Control', 'private, no-store');
+    return target;
+  }
 
   const supabase = createServerClient(getSupabaseUrl(), getSupabaseAnonKey(), {
     cookies: {
       getAll() {
         return request.cookies.getAll();
       },
-      setAll(cookiesToSet) {
+      setAll(cookiesToSet, headers) {
         cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
         response = NextResponse.next({ request });
         cookiesToSet.forEach(({ name, value, options }) =>
           response.cookies.set(name, value, options)
         );
+        Object.entries(headers).forEach(([name, value]) => response.headers.set(name, value));
       },
     },
   });
@@ -112,7 +133,7 @@ export async function middleware(request: NextRequest) {
   const isAuthenticated = isAdminUser(user);
 
   if (pathname === '/login' && isAuthenticated) {
-    return NextResponse.redirect(new URL('/', request.url));
+    return withSession(NextResponse.redirect(new URL('/', request.url)));
   }
 
   if (pathname === '/login') {
@@ -122,14 +143,14 @@ export async function middleware(request: NextRequest) {
   // Admin APIs: 401 JSON (do not redirect fetch callers to HTML login).
   if (pathname.startsWith('/api/')) {
     if (!isAuthenticated) {
-      return NextResponse.json({ error: user ? 'Forbidden' : 'Unauthorized' }, { status: user ? 403 : 401 });
+      return withSession(NextResponse.json({ error: user ? 'Forbidden' : 'Unauthorized' }, { status: user ? 403 : 401 }));
     }
     return response;
   }
 
   if (!isAuthenticated) {
     const loginUrl = new URL('/login', request.url);
-    return NextResponse.redirect(loginUrl);
+    return withSession(NextResponse.redirect(loginUrl));
   }
 
   return response;
