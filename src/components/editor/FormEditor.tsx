@@ -307,7 +307,7 @@ export function FormEditor({
       saveHint="Design your steps and fields, then update the embed"
       previewLabel={widgetName}
       preview={
-        <div className="flex h-full items-center justify-center bg-[var(--color-bg-secondary)] p-6">
+        <div className="flex min-h-full min-w-0 items-center justify-center bg-[var(--color-bg-secondary)] p-3 lg:p-6">
           <div className="w-full max-w-md">
             {/* Keyed by the full steps structure so structural edits remount
                 the preview cleanly (no stale per-step state). */}

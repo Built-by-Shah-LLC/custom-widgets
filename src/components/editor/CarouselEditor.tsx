@@ -261,7 +261,7 @@ export function CarouselEditor({
       onSave={save}
       previewLabel={widgetName}
       preview={
-        <div className="flex h-full items-start justify-center overflow-x-hidden overflow-y-auto p-10">
+        <div className="flex min-h-full min-w-0 items-start justify-center p-3 lg:p-10">
           <div className="w-full">
             <ScaledCarouselPreview
               key={selectedId}

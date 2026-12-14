@@ -17,6 +17,7 @@
     "test:e2e:forms": "npm run build:widget && playwright test --config=playwright.form.config.ts",
     "test:e2e:ghl": "playwright test --config=playwright.ghl.config.ts",
     "test:e2e:auth": "node scripts/test-auth-boundary.mjs",
+    "test:e2e:editors": "playwright test --config=playwright.editor.config.ts",
     "test:e2e:loader": "npm run build:widget && playwright test --project=loader",
     "test:e2e:mutations": "E2E_RUN_MUTATIONS=true playwright test --project=mutation",
     "test:e2e:canary": "node scripts/run-canary.mjs",

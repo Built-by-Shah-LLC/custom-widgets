@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { BusinessInfo, Review } from '@/lib/reviews-data';
 import type { WidgetConfig } from '@/lib/widget-config';
 import { GoogleReviewsCarousel } from './GoogleReviewsCarousel';
@@ -13,12 +13,21 @@ interface ScaledCarouselPreviewProps {
   referenceWidth?: number;
 }
 
+const mobileQuery = '(max-width: 1023px)';
+function subscribeToViewport(onChange: () => void) {
+  const query = window.matchMedia(mobileQuery);
+  query.addEventListener('change', onChange);
+  return () => query.removeEventListener('change', onChange);
+}
+const mobileSnapshot = () => window.matchMedia(mobileQuery).matches;
+const serverSnapshot = () => false;
+
 /**
  * Renders a Google Reviews Carousel at a reference width and scales it down
  * so it always fits the available container without horizontal scrolling.
  * The scaled content is absolutely positioned so its original width never
  * affects the page layout. The configured number of cards per slide is
- * preserved.
+ * preserved on desktop. Phones use the actual responsive carousel at full size.
  */
 export function ScaledCarouselPreview({
   widgetId,
@@ -29,6 +38,7 @@ export function ScaledCarouselPreview({
 }: ScaledCarouselPreviewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
+  const mobile = useSyncExternalStore(subscribeToViewport, mobileSnapshot, serverSnapshot);
   const [geom, setGeom] = useState({
     scale: 1,
     left: 0,
@@ -36,6 +46,7 @@ export function ScaledCarouselPreview({
   });
 
   useEffect(() => {
+    if (mobile) return;
     const container = containerRef.current;
     const content = contentRef.current;
     if (!container || !content) return;
@@ -62,22 +73,22 @@ export function ScaledCarouselPreview({
     ro.observe(container);
     ro.observe(content);
     return () => ro.disconnect();
-  }, [config, business, reviews, referenceWidth]);
+  }, [config, business, reviews, referenceWidth, mobile]);
 
   return (
     <div
       ref={containerRef}
       className="relative w-full"
-      style={{ height: geom.height || 'auto' }}
+      style={{ height: mobile ? 'auto' : geom.height || 'auto' }}
     >
       <div
         ref={contentRef}
         style={{
-          position: 'absolute',
+          position: mobile ? 'relative' : 'absolute',
           top: 0,
-          left: geom.left,
-          width: referenceWidth,
-          transform: `scale(${geom.scale})`,
+          left: mobile ? 0 : geom.left,
+          width: mobile ? '100%' : referenceWidth,
+          transform: mobile ? undefined : `scale(${geom.scale})`,
           transformOrigin: 'top left',
         }}
       >
@@ -91,7 +102,7 @@ export function ScaledCarouselPreview({
           }}
           business={business}
           reviews={reviews}
-          disableResponsive
+          disableResponsive={!mobile}
         />
       </div>
     </div>

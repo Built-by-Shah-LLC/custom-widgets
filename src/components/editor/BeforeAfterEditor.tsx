@@ -104,7 +104,7 @@ export function BeforeAfterEditor({
       saveHint="Upload custom images or use the defaults to update your embed"
       previewLabel={widgetName}
       preview={
-        <div className="flex h-full items-center justify-center p-10">
+        <div className="flex min-h-full min-w-0 items-center justify-center p-3 lg:p-10">
           <div className="w-full max-w-3xl">
             {/* Keyed by sliderPosition so the editor's Slider Position
                 control remounts the widget at the configured position. */}
