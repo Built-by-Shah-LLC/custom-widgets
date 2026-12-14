@@ -613,6 +613,7 @@ export function FormWidget({
           >
             {safeHttpUrl(config.logoLinkUrl) ? (
               <a href={safeHttpUrl(config.logoLinkUrl)!} target="_blank" rel="noreferrer noopener">
+                {/* eslint-disable-next-line @next/next/no-img-element -- Shared Preact embed has no Next.js image runtime. */}
                 <img
                   src={config.logoUrl}
                   alt=""
@@ -620,6 +621,7 @@ export function FormWidget({
                 />
               </a>
             ) : (
+              // eslint-disable-next-line @next/next/no-img-element -- Shared Preact embeds cannot use the Next.js image runtime.
               <img
                 src={config.logoUrl}
                 alt=""

@@ -29,6 +29,7 @@ function Avatar({
   return (
     <div style={{ position: 'relative', width: size, height: size, flexShrink: 0 }}>
       {photoUrl && !failed ? (
+        // eslint-disable-next-line @next/next/no-img-element -- Shared Preact embeds cannot use the Next.js image runtime.
         <img
           src={photoUrl}
           alt={name}
