@@ -129,8 +129,9 @@ be recreated by reverting code; use the retained aggregate history or a backup.
 
 - Jira comments 11293 (DEV-246) and 11294 (DEV-247) contain release evidence;
   both statuses are Work in progress pending the 14-day impact report.
-- Source is committed locally on codex/dev-246-247. Push and merge require the
-  pending approval; until merged, a future main deployment could undo this release.
+- Push and merge approval was received on 31 December 2026 for branch
+  codex/dev-246-247 after the verified checks. The final merge and deployment
+  receipt is recorded in the Jira tickets and linked pull request.
 - Verified live report window begins 2026-12-30T18:33:04.901Z. The full 14-day
   comparison can run after 2027-01-13T18:33:04.901Z (13 January, 11:33 PM Pakistan).
   No future report automation has been created.
