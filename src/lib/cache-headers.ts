@@ -1,5 +1,5 @@
 // Browser always revalidates. Vercel keeps a successful widget response for
-// 24h. Generic CDNs stay on max-age=0 so only Vercel holds the long copy.
+// 24h, then serves stale data for up to 7 days while refreshing. Generic CDNs stay on max-age=0 so only Vercel holds the long copy.
 // Errors stay no-store so a 403/404/503 cannot be remembered.
 
 export const BROWSER_REVALIDATE = 'public, max-age=0, must-revalidate';
@@ -14,14 +14,14 @@ export function widgetCacheTag(widgetId: string): string | null {
   return `widget-${widgetId}`;
 }
 
-/** Successful public widget data. One tag per widget, no stale-while-revalidate. */
+/** Successful public widget data; save deletes both fresh and stale entries. */
 export function publicWidgetDataHeaders(
   widgetId: string
 ): Record<string, string> {
   const headers: Record<string, string> = {
     'Cache-Control': BROWSER_REVALIDATE,
     'CDN-Cache-Control': BROWSER_REVALIDATE,
-    'Vercel-CDN-Cache-Control': VERCEL_WIDGET_TTL,
+    'Vercel-CDN-Cache-Control': VERCEL_WIDGET_TTL + ', stale-while-revalidate=604800',
   };
   const tag = widgetCacheTag(widgetId);
   if (tag) headers['Vercel-Cache-Tag'] = tag;
@@ -38,6 +38,8 @@ export function cachedPublicJsonHeaders(
   return {
     ...corsHeaders,
     ...publicWidgetDataHeaders(widgetId),
+    // Legacy JSON caching retains its existing policy.
+    'Vercel-CDN-Cache-Control': VERCEL_WIDGET_TTL,
   };
 }
 

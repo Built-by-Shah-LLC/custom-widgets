@@ -41,6 +41,7 @@ export async function POST(request: Request) {
   const { error } = await supabase.storage.from(BUCKET).upload(path, file, {
     contentType,
     upsert: false,
+    cacheControl: '31536000',
   });
 
   if (error) {

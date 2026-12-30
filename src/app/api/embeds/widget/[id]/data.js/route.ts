@@ -1,3 +1,4 @@
+import { pageWidgetTiming } from '@/lib/page-widget-timing';
 import { NextResponse } from 'next/server';
 import { createHash } from 'node:crypto';
 import { supabase } from '@/lib/db';
@@ -140,6 +141,7 @@ export async function GET(
   const serializedId = safeJsString(id);
   const serializedPayload = safeJsString(payload);
   const body =
+    `try { (${pageWidgetTiming.toString()})(${serializedOrigin},${serializedId}); } catch (_) {} ` +
     `window.__BBS_WIDGET_DATA_BY_ORIGIN__=window.__BBS_WIDGET_DATA_BY_ORIGIN__||{};` +
     `window.__BBS_WIDGET_DATA_BY_ORIGIN__[${serializedOrigin}]=window.__BBS_WIDGET_DATA_BY_ORIGIN__[${serializedOrigin}]||{};` +
     `window.__BBS_WIDGET_DATA_BY_ORIGIN__[${serializedOrigin}][${serializedId}]=${serializedPayload};` +

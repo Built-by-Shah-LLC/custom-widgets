@@ -25,10 +25,11 @@ function ImageOrPlaceholder({
   static?: boolean;
   loadImage?: boolean;
 }) {
-  if (!url || !loadImage) {
+  const [attempt, setAttempt] = useState(0);
+  if (!url || !loadImage || attempt >= 2) {
     return (
       <div
-        aria-hidden={!!url}
+        aria-hidden={!!url && attempt < 2}
         style={
           isStatic
             ? {
@@ -37,7 +38,7 @@ function ImageOrPlaceholder({
               justifyContent: 'center',
               aspectRatio: '4 / 3',
               background: '#E5E7EB',
-              color: '#9CA3AF',
+              color: '#374151',
               fontSize: '14px',
             }
             : {
@@ -47,19 +48,21 @@ function ImageOrPlaceholder({
               alignItems: 'center',
               justifyContent: 'center',
               background: '#E5E7EB',
-              color: '#9CA3AF',
+              color: '#374151',
               fontSize: '14px',
             }
         }
       >
-        {!url && `${alt} image`}
+        {attempt >= 2 ? `${alt} image unavailable` : !url ? `${alt} image` : ''}
       </div>
     );
   }
   return (
     // eslint-disable-next-line @next/next/no-img-element -- Shared Preact embeds cannot use the Next.js image runtime.
     <img
-      src={url}
+      key={attempt}
+      src={attempt === 1 ? url + (url.includes('?') ? '&' : '?') + 'bbs_retry=1' : url}
+      onError={() => setAttempt(value => Math.min(2, value + 1))}
       alt={alt}
       draggable={false}
       decoding="async"
@@ -304,7 +307,7 @@ export function BeforeAfterWidget({
         }}
       >
         {/* After image (bottom layer) */}
-        <ImageOrPlaceholder
+        <ImageOrPlaceholder key={config.afterImageUrl}
           url={config.afterImageUrl}
           alt="After"
           static={config.aspectRatio === 'auto'}
@@ -321,7 +324,11 @@ export function BeforeAfterWidget({
             zIndex: 1,
           }}
         >
+<<<<<<< HEAD
           <ImageOrPlaceholder url={config.beforeImageUrl} alt="Before" loadImage={loadImages} />
+=======
+          <ImageOrPlaceholder key={config.beforeImageUrl} url={config.beforeImageUrl} alt="Before" />
+>>>>>>> a7c3704 (DEV-246 DEV-247 add edge refresh and mobile load diagnostics)
         </div>
 
         {/* Divider line + handle */}

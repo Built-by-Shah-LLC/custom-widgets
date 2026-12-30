@@ -1,3 +1,4 @@
+import { pageWidgetTiming } from '../src/lib/page-widget-timing';
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -50,7 +51,7 @@ function payload(id: string, kind: 'before-after' | 'form' = 'before-after') {
 function dataScript(id: string): string {
   const value = JSON.stringify(payload(id));
   const origin = JSON.stringify(API_ORIGIN);
-  return `(function(){var value=${value};window.__BBS_WIDGET_DATA_BY_ORIGIN__=window.__BBS_WIDGET_DATA_BY_ORIGIN__||{};window.__BBS_WIDGET_DATA_BY_ORIGIN__[${origin}]=window.__BBS_WIDGET_DATA_BY_ORIGIN__[${origin}]||{};window.__BBS_WIDGET_DATA_BY_ORIGIN__[${origin}][${JSON.stringify(id)}]=value;window.__BBS_WIDGET_DATA__=window.__BBS_WIDGET_DATA__||{};window.__BBS_WIDGET_DATA__[${JSON.stringify(id)}]=value;window.dispatchEvent(new CustomEvent("bbs:widget-data-ready",{detail:{id:${JSON.stringify(id)},origin:${origin}}}));})();`;
+  return `(${pageWidgetTiming.toString()})(${origin},${JSON.stringify(id)});(function(){var value=${value};window.__BBS_WIDGET_DATA_BY_ORIGIN__=window.__BBS_WIDGET_DATA_BY_ORIGIN__||{};window.__BBS_WIDGET_DATA_BY_ORIGIN__[${origin}]=window.__BBS_WIDGET_DATA_BY_ORIGIN__[${origin}]||{};window.__BBS_WIDGET_DATA_BY_ORIGIN__[${origin}][${JSON.stringify(id)}]=value;window.__BBS_WIDGET_DATA__=window.__BBS_WIDGET_DATA__||{};window.__BBS_WIDGET_DATA__[${JSON.stringify(id)}]=value;window.dispatchEvent(new CustomEvent("bbs:widget-data-ready",{detail:{id:${JSON.stringify(id)},origin:${origin}}}));})();`;
 }
 
 async function routeFixture(page: import('@playwright/test').Page) {
@@ -334,4 +335,65 @@ test.describe('isolated widget loader', () => {
     );
     expect(foreign.some((entry) => entry.text === 'foreign' && entry.marker === null)).toBe(true);
   });
+});
+
+
+for (const profile of ['slow-3g', 'dropped-connection'] as const) {
+  test(`mobile ${profile}: one beacon, image fallback, renderer failure visibility`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await routeFixture(page);
+    if (profile === 'slow-3g') {
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send('Network.enable');
+      await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 400, downloadThroughput: 50000, uploadThroughput: 50000, connectionType: 'cellular3g' });
+    }
+    const beacons: Record<string, unknown>[] = [];
+    await page.route('**/api/v1/widget-timing', async route => {
+      beacons.push(route.request().postDataJSON());
+      await route.fulfill({ status: 204 });
+    });
+    await page.route('**/widget.js', async route => {
+      if (profile === 'dropped-connection') return route.abort('connectionreset');
+      await new Promise(resolve => setTimeout(resolve, 2000));
+      await route.fulfill({ contentType: 'application/javascript', body: bundle });
+    });
+    await page.route('**/mobile.html', route => route.fulfill({ contentType:'text/html', body:
+      Array.from({length:9}, () => `<div data-bbs-embed="${IDS.static}"></div>`).join('') +
+      `<script async src="${API_ORIGIN}/api/embeds/widget/${IDS.static}/data.js"></script><script async src="${API_ORIGIN}/widget.js"></script>`
+    }));
+    await page.goto(API_ORIGIN + '/mobile.html');
+    if (profile === 'slow-3g') {
+      await waitForMounts(page, 9);
+      await expect(page.locator('[data-bbs-embed]').first()).toContainText('image unavailable');
+    }
+    // Flush this document's observation without waiting 30 real seconds.
+    await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
+    await expect.poll(() => beacons.length).toBe(1);
+    const widgets = beacons[0].widgets as { rendererMissing: boolean; imageFailures: number }[];
+    expect(widgets[0].rendererMissing).toBe(profile === 'dropped-connection');
+    if (profile === 'slow-3g') expect(widgets[0].imageFailures).toBeGreaterThan(0);
+    await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
+    expect(beacons).toHaveLength(1);
+  });
+}
+
+
+test('image retry recovers after one transient failure', async ({ page }) => {
+  await routeFixture(page);
+  let initial = 0, retries = 0;
+  await page.route('https://images.example/**', async route => {
+    if (!route.request().url().includes('bbs_retry=1')) {
+      initial++; return route.abort('connectionreset');
+    }
+    retries++;
+    await route.fulfill({ contentType:'image/png', body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aL1sAAAAASUVORK5CYII=', 'base64') });
+  });
+  await page.route('**/recovery.html', route => route.fulfill({contentType:'text/html',body:
+    `<div data-bbs-embed="${IDS.static}"></div><script async src="${API_ORIGIN}/api/embeds/widget/${IDS.static}/data.js"></script><script async src="${API_ORIGIN}/widget.js"></script>`}));
+  await page.goto(API_ORIGIN+'/recovery.html');
+  await waitForMounts(page,1);
+  await expect.poll(()=>retries).toBe(2);
+  await expect.poll(()=>page.locator('[data-bbs-embed]').evaluate(el=>Array.from(el.shadowRoot!.querySelectorAll('img')).every(img=>img.complete && img.naturalWidth>0))).toBe(true);
+  expect(initial).toBe(2);
+  await expect(page.locator('[data-bbs-embed]')).not.toContainText('image unavailable');
 });

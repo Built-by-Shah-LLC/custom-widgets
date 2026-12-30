@@ -1,3 +1,4 @@
+import { pageWidgetTiming } from './page-widget-timing';
 /**
  * Client-side widget load timing beacon. Safe for the embed bundle —
  * no secrets, never blocks mount.
@@ -99,20 +100,11 @@ export function sendWidgetLoadTiming(
     const payload = buildPayload(widgetId, ok);
     if (!payload) return;
 
-    const url = `${apiOrigin.replace(/\/$/, '')}/api/v1/widget-timing`;
-    const body = JSON.stringify(payload);
+    const store = pageWidgetTiming(apiOrigin.replace(/\/$/, ''), widgetId);
+    store.rendererArrived = true;
+    const row = store.rows[widgetId];
+    if (row && !store.sent) row.ok = ok;
 
-    if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
-      const blob = new Blob([body], { type: 'text/plain' });
-      if (navigator.sendBeacon(url, blob)) return;
-    }
-
-    void fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain' },
-      body,
-      keepalive: true,
-    }).catch(() => {});
   } catch {
     // Diagnostics must never break the embed.
   }
