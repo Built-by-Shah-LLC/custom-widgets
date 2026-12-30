@@ -324,11 +324,7 @@ export function BeforeAfterWidget({
             zIndex: 1,
           }}
         >
-<<<<<<< HEAD
-          <ImageOrPlaceholder url={config.beforeImageUrl} alt="Before" loadImage={loadImages} />
-=======
-          <ImageOrPlaceholder key={config.beforeImageUrl} url={config.beforeImageUrl} alt="Before" />
->>>>>>> a7c3704 (DEV-246 DEV-247 add edge refresh and mobile load diagnostics)
+          <ImageOrPlaceholder key={config.beforeImageUrl} url={config.beforeImageUrl} alt="Before" loadImage={loadImages} />
         </div>
 
         {/* Divider line + handle */}

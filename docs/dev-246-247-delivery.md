@@ -15,8 +15,8 @@ data.js to arrive; a page where both scripts fail remains unobservable.
 - DEV-246: successful data.js retains its 24-hour fresh lifetime and gains seven
   days of stale-while-revalidate at Vercel only. Browser and other-CDN revalidation,
   legacy JSON, renderer caching and no-store responses retain their policies.
-  Save verification now treats STALE as unsettled, like HIT. Hard tag deletion
-  remains the save mechanism. A fully evicted entry still requires an origin trip.
+  Hard tag deletion remains the save mechanism. The current main branch has
+  already removed save-time warm probes. A fully evicted entry still requires an origin trip.
 - DEV-247: bounded batch intake accepts old payloads; allowlists connection/screen
   values, booleans and timings. Maximum 48 KB request and 100 records. Existing
   caller/host admission remains. IP rate-limit state is ephemeral and capped at
@@ -28,8 +28,9 @@ data.js to arrive; a page where both scripts fail remains unobservable.
   function. An expired UTC day is aggregated and deleted in the same transaction.
   Yesterday's totals are recomputed idempotently. RLS and explicit grants restrict
   access. Settings continues its indexed, bounded latest-100 query (no exact count).
-- Fixed the existing Before/After editor lint blocker by synchronizing its local
-  input state during a guarded render instead of calling setState in an effect.
+- Based on current origin/main (faaebe7), preserving its lazy images, hardened
+  upload validation, bounded rate limiter, auth, form delivery and mobile editors.
+  Initial testing was against an older workspace; current-main verification follows.
 
 ## Evidence so far
 

@@ -365,6 +365,7 @@ for (const profile of ['slow-3g', 'dropped-connection'] as const) {
     if (profile === 'slow-3g') {
       await waitForMounts(page, 9);
       await expect(page.locator('[data-bbs-embed]').first()).toContainText('image unavailable');
+      await page.screenshot({path:'test-results/dev247-mobile-fallback.png'});
     }
     // Flush this document's observation without waiting 30 real seconds.
     await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
