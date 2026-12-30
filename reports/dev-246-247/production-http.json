@@ -1,0 +1,49 @@
+{
+  "verifiedAt": "2026-12-30T18:33:04.901Z",
+  "rows": [
+    {
+      "path": "/widget.js",
+      "status": 200,
+      "bytes": 78993,
+      "cache": "MISS",
+      "browser": "public, max-age=0, must-revalidate",
+      "etag": "W/\"cedda9cbebd4c44a0121cfcb8a29b1b0\""
+    },
+    {
+      "path": "/api/embeds/widget.js",
+      "status": 200,
+      "bytes": 78993,
+      "cache": "HIT",
+      "browser": "public, max-age=0, must-revalidate",
+      "etag": "W/\"cedda9cbebd4c44a0121cfcb8a29b1b0\""
+    },
+    {
+      "path": "/widget.0123456789abcdef.js",
+      "status": 200,
+      "bytes": 78993,
+      "cache": "HIT",
+      "browser": "public, max-age=0, must-revalidate",
+      "etag": "W/\"cedda9cbebd4c44a0121cfcb8a29b1b0\""
+    },
+    {
+      "path": "/api/embeds/widget/e1166431-b893-48ca-85a2-dbdae52f67e2/data.js",
+      "status": 200,
+      "bytes": 3087,
+      "cache": "HIT",
+      "browser": "public, max-age=0, must-revalidate",
+      "etag": "W/\"6a63fb3527c7e207cd1b87e255046ee34ee13098aa68964c6006307a3ff07330\""
+    },
+    {
+      "path": "/api/embeds/widget/cache-probe/data.js",
+      "status": 404,
+      "bytes": 0,
+      "cache": "MISS",
+      "browser": "no-store, must-revalidate",
+      "etag": null
+    },
+    {
+      "secondDataStatus": 200,
+      "cache": "HIT"
+    }
+  ]
+}

@@ -1,0 +1,352 @@
+{
+  "days": [
+    {
+      "day": "2026-09-22",
+      "rolledUp": 5,
+      "deleted": 5
+    },
+    {
+      "day": "2026-09-23",
+      "rolledUp": 9166,
+      "deleted": 9166
+    },
+    {
+      "day": "2026-09-24",
+      "rolledUp": 20778,
+      "deleted": 20778
+    },
+    {
+      "day": "2026-09-25",
+      "rolledUp": 21029,
+      "deleted": 21029
+    },
+    {
+      "day": "2026-09-26",
+      "rolledUp": 22148,
+      "deleted": 22148
+    },
+    {
+      "day": "2026-09-27",
+      "rolledUp": 21347,
+      "deleted": 21347
+    },
+    {
+      "day": "2026-09-28",
+      "rolledUp": 21933,
+      "deleted": 21933
+    },
+    {
+      "day": "2026-09-29",
+      "rolledUp": 21882,
+      "deleted": 21882
+    },
+    {
+      "day": "2026-09-30",
+      "rolledUp": 17988,
+      "deleted": 17988
+    },
+    {
+      "day": "2026-10-01",
+      "rolledUp": 19742,
+      "deleted": 19742
+    },
+    {
+      "day": "2026-10-02",
+      "rolledUp": 20785,
+      "deleted": 20785
+    },
+    {
+      "day": "2026-10-03",
+      "rolledUp": 26626,
+      "deleted": 26626
+    },
+    {
+      "day": "2026-10-04",
+      "rolledUp": 23715,
+      "deleted": 23715
+    },
+    {
+      "day": "2026-10-05",
+      "rolledUp": 24928,
+      "deleted": 24928
+    },
+    {
+      "day": "2026-10-06",
+      "rolledUp": 26876,
+      "deleted": 26876
+    },
+    {
+      "day": "2026-10-07",
+      "rolledUp": 30499,
+      "deleted": 30499
+    },
+    {
+      "day": "2026-10-08",
+      "rolledUp": 28517,
+      "deleted": 28517
+    },
+    {
+      "day": "2026-10-09",
+      "rolledUp": 31745,
+      "deleted": 31745
+    },
+    {
+      "day": "2026-10-10",
+      "rolledUp": 33858,
+      "deleted": 33858
+    },
+    {
+      "day": "2026-10-11",
+      "rolledUp": 32432,
+      "deleted": 32432
+    },
+    {
+      "day": "2026-10-12",
+      "rolledUp": 33375,
+      "deleted": 33375
+    },
+    {
+      "day": "2026-10-13",
+      "rolledUp": 27051,
+      "deleted": 27051
+    },
+    {
+      "day": "2026-10-14",
+      "rolledUp": 23958,
+      "deleted": 23958
+    },
+    {
+      "day": "2026-10-15",
+      "rolledUp": 27262,
+      "deleted": 27262
+    },
+    {
+      "day": "2026-10-16",
+      "rolledUp": 25880,
+      "deleted": 25880
+    },
+    {
+      "day": "2026-10-17",
+      "rolledUp": 32828,
+      "deleted": 32828
+    },
+    {
+      "day": "2026-10-18",
+      "rolledUp": 27281,
+      "deleted": 27281
+    },
+    {
+      "day": "2026-10-19",
+      "rolledUp": 31113,
+      "deleted": 31113
+    },
+    {
+      "day": "2026-10-20",
+      "rolledUp": 21173,
+      "deleted": 21173
+    },
+    {
+      "day": "2026-10-21",
+      "rolledUp": 27898,
+      "deleted": 27898
+    },
+    {
+      "day": "2026-10-22",
+      "rolledUp": 27615,
+      "deleted": 27615
+    },
+    {
+      "day": "2026-10-23",
+      "rolledUp": 30224,
+      "deleted": 30224
+    },
+    {
+      "day": "2026-10-24",
+      "rolledUp": 27137,
+      "deleted": 27137
+    },
+    {
+      "day": "2026-10-25",
+      "rolledUp": 25660,
+      "deleted": 25660
+    },
+    {
+      "day": "2026-10-26",
+      "rolledUp": 25307,
+      "deleted": 25307
+    },
+    {
+      "day": "2026-10-27",
+      "rolledUp": 22454,
+      "deleted": 22454
+    },
+    {
+      "day": "2026-10-28",
+      "rolledUp": 26993,
+      "deleted": 26993
+    },
+    {
+      "day": "2026-10-29",
+      "rolledUp": 26929,
+      "deleted": 26929
+    },
+    {
+      "day": "2026-10-30",
+      "rolledUp": 26343,
+      "deleted": 26343
+    },
+    {
+      "day": "2026-10-31",
+      "rolledUp": 28124,
+      "deleted": 28124
+    },
+    {
+      "day": "2026-11-01",
+      "rolledUp": 31042,
+      "deleted": 31042
+    },
+    {
+      "day": "2026-11-02",
+      "rolledUp": 29973,
+      "deleted": 29973
+    },
+    {
+      "day": "2026-11-03",
+      "rolledUp": 26547,
+      "deleted": 26547
+    },
+    {
+      "day": "2026-11-04",
+      "rolledUp": 21572,
+      "deleted": 21572
+    },
+    {
+      "day": "2026-11-05",
+      "rolledUp": 28706,
+      "deleted": 28706
+    },
+    {
+      "day": "2026-11-06",
+      "rolledUp": 26836,
+      "deleted": 26836
+    },
+    {
+      "day": "2026-11-07",
+      "rolledUp": 26536,
+      "deleted": 26536
+    },
+    {
+      "day": "2026-11-08",
+      "rolledUp": 26509,
+      "deleted": 26509
+    },
+    {
+      "day": "2026-11-09",
+      "rolledUp": 27298,
+      "deleted": 27298
+    },
+    {
+      "day": "2026-11-10",
+      "rolledUp": 23617,
+      "deleted": 23617
+    },
+    {
+      "day": "2026-11-11",
+      "rolledUp": 23461,
+      "deleted": 23461
+    },
+    {
+      "day": "2026-11-12",
+      "rolledUp": 23942,
+      "deleted": 23942
+    },
+    {
+      "day": "2026-11-13",
+      "rolledUp": 20166,
+      "deleted": 20166
+    },
+    {
+      "day": "2026-11-14",
+      "rolledUp": 24905,
+      "deleted": 24905
+    },
+    {
+      "day": "2026-11-15",
+      "rolledUp": 27435,
+      "deleted": 27435
+    },
+    {
+      "day": "2026-11-16",
+      "rolledUp": 28490,
+      "deleted": 28490
+    },
+    {
+      "day": "2026-11-17",
+      "rolledUp": 22559,
+      "deleted": 22559
+    },
+    {
+      "day": "2026-11-18",
+      "rolledUp": 24627,
+      "deleted": 24627
+    },
+    {
+      "day": "2026-11-19",
+      "rolledUp": 26721,
+      "deleted": 26721
+    },
+    {
+      "day": "2026-11-20",
+      "rolledUp": 25731,
+      "deleted": 25731
+    },
+    {
+      "day": "2026-11-21",
+      "rolledUp": 26708,
+      "deleted": 26708
+    },
+    {
+      "day": "2026-11-22",
+      "rolledUp": 28182,
+      "deleted": 28182
+    },
+    {
+      "day": "2026-11-23",
+      "rolledUp": 27774,
+      "deleted": 27774
+    },
+    {
+      "day": "2026-11-24",
+      "rolledUp": 22519,
+      "deleted": 22519
+    },
+    {
+      "day": "2026-11-25",
+      "rolledUp": 22622,
+      "deleted": 22622
+    },
+    {
+      "day": "2026-11-26",
+      "rolledUp": 23702,
+      "deleted": 23702
+    },
+    {
+      "day": "2026-11-27",
+      "rolledUp": 25227,
+      "deleted": 25227
+    },
+    {
+      "day": "2026-11-28",
+      "rolledUp": 16342,
+      "deleted": 16342
+    },
+    {
+      "day": "2026-11-29",
+      "rolledUp": 19621,
+      "deleted": 19621
+    }
+  ],
+  "final": {
+    "oldest": "2026-11-30T00:00:00.750Z"
+  }
+}

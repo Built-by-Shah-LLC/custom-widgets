@@ -32,24 +32,53 @@ data.js to arrive; a page where both scripts fail remains unobservable.
   upload validation, bounded rate limiter, auth, form delivery and mobile editors.
   Initial testing was against an older workspace; current-main verification follows.
 
-## Evidence so far
+## Verified release, 30 December 2026
 
-- Unit suite: 156 passed; one credential-dependent test skipped.
-- Initial loader suite: 5 passed, including nine placements/one request, missing
-  renderer, image fallback, and duplicate renderer behavior.
-- Isolated PostgreSQL 17: both migrations apply; rollup-before-delete, repeat-run
-  idempotence, delay counts and role restrictions pass.
-- Production webpack build passed. Later edits need their final verification.
-- No production deployment or performance improvement has been established yet.
+- Revision: 6aee025, based on origin/main faaebe7. Production deployment
+  dpl_B4xe96oe3PZbNVXAjREX71NbYWsM at https://builtbyshahwidgets.com.
+- Final preview: https://custom-widgets-1zx4wsxax-built-by-shah-llc.vercel.app.
+- Lint passes. Unit suite: 344 passed; one optional integration test skipped.
+  GHL browser suite: 10 passed. Loader suite: 20 passed. Local database-backed
+  embed suite skipped because dedicated E2E credentials were not configured.
+- Standard production build passes, including the unchanged renderer size gate:
+  78,993 bytes raw and 23,411 bytes Brotli. Production renderer bytes match local.
+- Preview CDN: MISS -> STALE (same body) -> HIT (refreshed body). After hard tag
+  deletion, the next request returned REVALIDATED with fresh content. Browser
+  Cache-Control remains public, max-age=0, must-revalidate throughout.
+- Preview and production browser checks at 390px and 1280px: nine mounted
+  placements, exactly one beacon, no JavaScript errors. The browser harness
+  captures POSTs; live intake storage was checked separately with disposable rows.
+- Production renderer stable/API/historical aliases return 200 and identical
+  ETags. data.js returns HIT. The preview-only probe returns 404/no-store in prod.
+- Mobile screenshots inspected: real Before/After images render correctly and
+  fallback messages remain readable outside the slider handle.
+- Both migrations and atomic retention/idempotence/role tests passed on isolated
+  PostgreSQL 17. Production migration applied. Summary RLS enabled, anon read and
+  maintenance execute denied, service-role insert allowed.
+- Production retention preserved 1,729,974 expired rows across 69 UTC days in
+  summaries before deleting them. Oldest remaining raw row: 2026-11-30 00:00 UTC;
+  approximately 710,381 raw rows remain. This is about a 71% reduction in raw row
+  count. It is not a claim of immediate physical disk space reclamation.
+- Latest-100 Settings query: 372 ms before, 425 ms after (single observations,
+  no demonstrated speed improvement). A post-retention exact count completed in
+  16.5 seconds; Settings never uses that count.
+- Hourly pg_cron maintenance configured at minute 17; an actual cron run
+  succeeded at 18:35 UTC on 30 December. Its own run history is limited to seven
+  days. Retention uses complete UTC days (30 complete days plus the current day).
+- Live legacy and v2 timing intake both returned 204 and stored the expected
+  fields. The two disposable verification rows were removed afterward.
+- Production latency improvement and 14-day connection cohorts are PENDING.
+  Both tickets stay Work in progress until that observation evidence is recorded.
 
 ## Release gates
 
-1. Run lint, unit tests, loader tests and production build on final revision.
+1. Completed: lint, unit tests, loader tests and production build on final revision.
 2. Deploy preview with BBS_CACHE_PROBE=true. The preview-only cache probe uses no
    database. Verify MISS -> HIT -> STALE -> refreshed response; POST purges only
    the probe tag; next GET must have a new generated timestamp. Execute the returned
    collector source in a browser to catch production serialization problems.
-3. Verify save-then-load on an isolated preview widget before production promotion.
+3. The synthetic preview probe verified the hard tag deletion used by save paths.
+   No customer widget configuration was edited during verification.
 4. Apply the additive migration with approval, before deploying new intake code.
 5. Verify raw legacy and v2 inserts, RLS and Settings query latency. Approve and
    enable scheduled retention only after verifying rollups and recording counts.
@@ -57,7 +86,7 @@ data.js to arrive; a page where both scripts fail remains unobservable.
    `select cron.schedule('widget-timing-retention','17 * * * *','select public.maintain_widget_timings()');`
    Catch up historical expiry one day per invocation, checking rollup counts before
    continuing. Never claim retention is current until the oldest raw row is within
-   30 days. No unapproved deletion or scheduling is performed by the migration.
+   30 days. The approved scheduling was applied separately; the migration itself does not schedule deletion.
 6. Verify production renderer aliases, data.js cache behavior, actual widget mount,
    image fallback, one beacon per page and Settings recent loads.
 
@@ -87,3 +116,23 @@ is elapsed page-navigation time at first successful image load, capped at 60s.
 Revert the code deployment; additive columns and summary table can remain. Stop
 the named cron job separately. Raw records deleted after approved rollup cannot
 be recreated by reverting code; use the retained aggregate history or a backup.
+
+## Sources
+
+- Jira: https://builtbyshah-team.atlassian.net/browse/DEV-246 and
+  https://builtbyshah-team.atlassian.net/browse/DEV-247.
+- Vercel cache header semantics: https://vercel.com/docs/caching/cache-control-headers.
+- Supabase cron scheduling: https://supabase.com/docs/guides/cron/quickstart.
+- Local evidence: reports/dev-246-247 (HTTP, browser, intake and per-day retention receipts).
+
+## Handoff
+
+- Jira comments 11293 (DEV-246) and 11294 (DEV-247) contain release evidence;
+  both statuses are Work in progress pending the 14-day impact report.
+- Source is committed locally on codex/dev-246-247. Push and merge require the
+  pending approval; until merged, a future main deployment could undo this release.
+- Verified live report window begins 2026-12-30T18:33:04.901Z. The full 14-day
+  comparison can run after 2027-01-13T18:33:04.901Z (13 January, 11:33 PM Pakistan).
+  No future report automation has been created.
+- Previous production deployment for code rollback:
+  dpl_H6mB2C2hV2pkqp79rAS2XgkHq3Gv.

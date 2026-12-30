@@ -1,0 +1,53 @@
+{
+  "origin": "https://builtbyshahwidgets.com",
+  "evidence": [
+    {
+      "width": 390,
+      "mounted": 9,
+      "beaconRequests": 1,
+      "payload": {
+        "version": 2,
+        "host": "online.garysautocollisioncenter.com",
+        "connection": "4g",
+        "saveData": false,
+        "screenWidth": "small",
+        "widgets": [
+          {
+            "widgetId": "e1166431-b893-48ca-85a2-dbdae52f67e2",
+            "ok": true,
+            "rendererMissing": false,
+            "firstImageMs": 1954,
+            "imageFailures": 0,
+            "dataMs": 1328,
+            "rendererMs": 533
+          }
+        ]
+      },
+      "errors": []
+    },
+    {
+      "width": 1280,
+      "mounted": 9,
+      "beaconRequests": 1,
+      "payload": {
+        "version": 2,
+        "host": "online.garysautocollisioncenter.com",
+        "connection": "4g",
+        "saveData": false,
+        "screenWidth": "large",
+        "widgets": [
+          {
+            "widgetId": "e1166431-b893-48ca-85a2-dbdae52f67e2",
+            "ok": true,
+            "rendererMissing": false,
+            "firstImageMs": 586,
+            "imageFailures": 0,
+            "dataMs": 287,
+            "rendererMs": 224
+          }
+        ]
+      },
+      "errors": []
+    }
+  ]
+}

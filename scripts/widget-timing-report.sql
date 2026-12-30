@@ -1,7 +1,7 @@
 -- Read-only 14-day comparison. Run after 14 complete UTC days post deployment.
--- Replace the timestamp with the verified production deployment time.
+-- Timestamp is the first successful production HTTP verification after deployment.
 -- Only raw rows within the 30-day retention window support this comparison.
-WITH settings AS (SELECT timestamptz '2026-12-31 00:00:00+00' AS deployed),
+WITH settings AS (SELECT timestamptz '2026-12-30T18:33:04.901Z' AS deployed),
 observations AS (
  SELECT t.*, CASE WHEN created_at < deployed THEN 'before' ELSE 'after' END AS period
  FROM public.widget_load_timings t CROSS JOIN settings
