@@ -134,6 +134,20 @@ be recreated by reverting code; use the retained aggregate history or a backup.
   receipt is recorded in the Jira tickets and linked pull request.
 - Verified live report window begins 2026-12-30T18:33:04.901Z. The full 14-day
   comparison can run after 2027-01-13T18:33:04.901Z (13 January, 11:33 PM Pakistan).
-  No future report automation has been created.
+  A one-time local Codex report automation (widget-performance-comparison) is
+  scheduled for 14 January 2027 at 09:00 Asia/Karachi. It requires this computer
+  and its authorized database connection to be available.
 - Previous production deployment for code rollback:
   dpl_H6mB2C2hV2pkqp79rAS2XgkHq3Gv.
+
+## Repository integration, 31 December 2026
+
+- Pull request: https://github.com/Built-by-Shah-LLC/custom-widgets/pull/39.
+- The real production project check, Vercel - custom-widgets, passed.
+- The duplicate personal project custom-widgets-phi fails because it lacks
+  SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY. The same check already failed on
+  unchanged main faaebe7. This is recorded as an existing configuration issue;
+  no credentials were copied to that duplicate project and no required branch
+  protection was bypassed. GitHub reports main is not branch-protected.
+- The temporary Vercel automation bypass used for preview verification was
+  revoked after the checks; production verification used public URLs.
