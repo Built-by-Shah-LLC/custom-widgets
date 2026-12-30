@@ -7,15 +7,8 @@ import {
   getRequestOrigin,
   isOriginAllowed,
 } from '@/lib/domain-utils';
-import {
-  computeSlower,
-  isValidWidgetId,
-  parseDurationMs,
-  parseOk,
-  parseTimingHost,
-  timingHostMatchesCaller,
-} from '@/lib/widget-timing';
 import { clientIp, createRateLimiter } from '@/lib/rate-limit';
+import { parseTimingBatch, timingHostMatchesCaller } from '@/lib/widget-timing';
 
 export const dynamic = 'force-dynamic';
 
@@ -45,32 +38,33 @@ export async function POST(request: Request) {
 
   let body: unknown;
   try {
-    const text = await request.text();
+    // Bound actual bytes, including chunked bodies without Content-Length.
+    const reader = request.body?.getReader();
+    if (!reader) return noStore(400, { error: 'Missing body' });
+    const chunks: Uint8Array[] = [];
+    let length = 0;
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      length += value.byteLength;
+      if (length > 48000) {
+        await reader.cancel();
+        return noStore(413, { error: 'Body too large' });
+      }
+      chunks.push(value);
+    }
+    const bytes = new Uint8Array(length);
+    let offset = 0;
+    for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+    const text = new TextDecoder().decode(bytes);
     body = JSON.parse(text);
   } catch {
     return noStore(400, { error: 'Invalid JSON' });
   }
 
-  if (!body || typeof body !== 'object') {
-    return noStore(400, { error: 'Invalid body' });
-  }
-
-  const record = body as Record<string, unknown>;
-  const widgetId = record.widgetId;
-  const host = parseTimingHost(record.host);
-  const dataMs = parseDurationMs(record.dataMs);
-  const rendererMs = parseDurationMs(record.rendererMs);
-  const ok = parseOk(record.ok);
-
-  if (
-    !isValidWidgetId(widgetId) ||
-    host === null ||
-    dataMs === undefined ||
-    rendererMs === undefined ||
-    ok === undefined
-  ) {
-    return noStore(400, { error: 'Invalid input' });
-  }
+  const batch = parseTimingBatch(body);
+  if (!batch) return noStore(400, { error: 'Invalid input' });
+  const { host, rows } = batch;
 
   let allowedDomains: string[];
   try {
@@ -91,16 +85,7 @@ export async function POST(request: Request) {
     return noStore(403, { error: 'Host not allowed' });
   }
 
-  const slower = computeSlower(dataMs, rendererMs);
-
-  const { error } = await supabase.from('widget_load_timings').insert({
-    widget_id: widgetId,
-    host,
-    data_ms: dataMs,
-    renderer_ms: rendererMs,
-    ok,
-    slower,
-  });
+  const { error } = await supabase.from('widget_load_timings').insert(rows);
 
   if (error) {
     return noStore(500, { error: 'Failed to store timing' });

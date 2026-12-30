@@ -1,0 +1,29 @@
+[
+  {
+    "status": 200,
+    "cache": "MISS",
+    "generated": 1798655227174,
+    "browser": "public, max-age=0, must-revalidate"
+  },
+  {
+    "status": 200,
+    "cache": "STALE",
+    "generated": 1798655227174,
+    "browser": "public, max-age=0, must-revalidate"
+  },
+  {
+    "status": 200,
+    "cache": "HIT",
+    "generated": 1798655231360,
+    "browser": "public, max-age=0, must-revalidate"
+  },
+  {
+    "purge": 204
+  },
+  {
+    "status": 200,
+    "cache": "REVALIDATED",
+    "generated": 1798655233219,
+    "browser": "public, max-age=0, must-revalidate"
+  }
+]

@@ -1,3 +1,4 @@
+import { pageWidgetTiming } from './page-widget-timing';
 import type { BootstrapData } from './bootstrap';
 import { normalizeBootstrapOrigin } from './bootstrap';
 import { sendWidgetLoadTiming } from './widget-load-timing';
@@ -339,6 +340,17 @@ export class EmbedRuntime {
       }
 
       state.shadowRoot = shadowRoot;
+      const timing = pageWidgetTiming(this.apiOrigin, state.widgetId);
+      timing.rendererArrived = true;
+      const imageTiming = (event: Event) => {
+        if (!(event.target instanceof HTMLImageElement) || timing.sent) return;
+        const row = timing.rows[state.widgetId];
+        if (!row) return;
+        if (event.type === 'error') row.imageFailures = Math.min(100, row.imageFailures + 1);
+        else if (row.firstImageMs === null) row.firstImageMs = Math.min(60000, Math.round(performance.now()));
+      };
+      shadowRoot.addEventListener('load', imageTiming, true);
+      shadowRoot.addEventListener('error', imageTiming, true);
       const handle = this.options.mount({
         placeholder,
         widgetId: state.widgetId,
@@ -350,6 +362,8 @@ export class EmbedRuntime {
 
       state.cleanup = () => {
         try {
+          shadowRoot?.removeEventListener('load', imageTiming, true);
+          shadowRoot?.removeEventListener('error', imageTiming, true);
           handle.cleanup?.();
         } finally {
           // ShadowRoot cannot be detached from a host. Clearing it and

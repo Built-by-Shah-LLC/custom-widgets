@@ -107,14 +107,29 @@ describe('widget timing intake route', () => {
     expect(response.status).toBe(204);
     expect(response.headers.get('cache-control')).toContain('no-store');
     expect(await response.text()).toBe('');
-    expect(mocks.insert).toHaveBeenCalledWith({
+    expect(mocks.insert).toHaveBeenCalledWith([{
       widget_id: WIDGET_ID,
       host: 'dealer.example',
       data_ms: 75,
       renderer_ms: 125,
       ok: true,
       slower: 'renderer',
-    });
+    }]);
+  });
+
+  it('stores validated batch metadata with one insert and no unknown fields', async () => {
+    const response = await POST(request({ version: 2, host: 'dealer.example', connection: '3g',
+      screenWidth: 'small', saveData: false, widgets: [{...validBody(), firstImageMs: 800,
+      imageFailures: 2, rendererMissing: false, fullUrl: 'private'}] }));
+    expect(response.status).toBe(204);
+    expect(mocks.insert).toHaveBeenCalledTimes(1);
+    expect(mocks.insert.mock.calls[0][0][0]).toMatchObject({connection_type: '3g', image_failures: 2, telemetry_version: 2});
+    expect(mocks.insert.mock.calls[0][0][0]).not.toHaveProperty('fullUrl');
+  });
+
+  it('rejects an oversized body before a database query', async () => {
+    expect((await POST(request(' '.repeat(48001)))).status).toBe(413);
+    expect(mocks.from).not.toHaveBeenCalled();
   });
 
   it('returns a no-store server error when persistence fails', async () => {

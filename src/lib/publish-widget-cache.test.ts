@@ -10,7 +10,7 @@ describe('public widget cache headers', () => {
   it('requires browser revalidation and tags the CDN copy', () => {
     const headers = publicWidgetDataHeaders(ID);
     expect(headers['Cache-Control']).toBe('public, max-age=0, must-revalidate');
-    expect(headers['Vercel-CDN-Cache-Control']).toBe('public, max-age=86400');
+    expect(headers['Vercel-CDN-Cache-Control']).toBe('public, max-age=86400, stale-while-revalidate=604800');
     expect(headers['Vercel-Cache-Tag']).toBe(`widget-${ID}`);
   });
 

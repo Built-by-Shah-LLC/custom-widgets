@@ -79,6 +79,7 @@ export async function proxy(request: NextRequest) {
     // Provider POSTs authenticate via the raw-body GHL signature in the handler.
     (pathname === '/api/integrations/ghl/webhooks' && method.toUpperCase() === 'POST') ||
     (pathname === '/api/form-delivery/process' && method.toUpperCase() === 'POST') ||
+    (process.env.VERCEL_ENV === 'preview' && process.env.BBS_CACHE_PROBE === 'true' && pathname === '/api/embeds/widget/cache-probe/data.js' && method === 'POST') ||
     isPublicEmbedPath(pathname, method) ||
     (isPublicEmbedDataApi(pathname, method) && !(
       /^\/api\/v1\/form-widgets\/[^/]+$/.test(pathname) && request.nextUrl.searchParams.get('view') === 'admin'

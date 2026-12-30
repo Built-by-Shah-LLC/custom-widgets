@@ -1,0 +1,23 @@
+{
+  "verifiedAt": "2026-12-30T18:33:50.752Z",
+  "statuses": [
+    204,
+    204
+  ],
+  "stored": [
+    {
+      "telemetry_version": 1,
+      "connection_type": null,
+      "screen_width": null,
+      "first_image_ms": null,
+      "image_failures": null
+    },
+    {
+      "telemetry_version": 2,
+      "connection_type": "3g",
+      "screen_width": "small",
+      "first_image_ms": 50,
+      "image_failures": 1
+    }
+  ]
+}
