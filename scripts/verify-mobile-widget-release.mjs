@@ -16,7 +16,7 @@ try {
     if(cookie) await context.addCookies(cookie.split('; ').map(pair=>({name:pair.slice(0,pair.indexOf('=')),value:pair.slice(pair.indexOf('=')+1),url:origin,secure:true,sameSite:'None'})));
     const page=await context.newPage(); const beacons=[]; const errors=[];
     page.on('response',r=>{if(r.url().startsWith(origin) && r.status()>=400) console.log(JSON.stringify({path:new URL(r.url()).pathname,status:r.status()}))});
-    page.on('requestfailed',r=>console.log(JSON.stringify({path:new URL(r.url()).pathname,failure:r.failure()}))); 
+    page.on('requestfailed',r=>console.log(JSON.stringify({path:new URL(r.url()).pathname,failure:r.failure()})));
     page.on('pageerror',e=>errors.push(e.message));
     await page.route(origin+'/**',async route=>{
       if(route.request().url().endsWith('/api/v1/widget-timing')) {
