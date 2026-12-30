@@ -35,7 +35,9 @@ function ImageOrPlaceholder({
             ? {
               display: 'flex',
               alignItems: 'center',
-              justifyContent: 'center',
+              justifyContent: alt === 'Before' ? 'flex-start' : 'flex-end',
+              padding: '16px',
+              boxSizing: 'border-box',
               aspectRatio: '4 / 3',
               background: '#E5E7EB',
               color: '#374151',
@@ -46,14 +48,18 @@ function ImageOrPlaceholder({
               inset: 0,
               display: 'flex',
               alignItems: 'center',
-              justifyContent: 'center',
+              justifyContent: alt === 'Before' ? 'flex-start' : 'flex-end',
+              padding: '16px',
+              boxSizing: 'border-box',
               background: '#E5E7EB',
               color: '#374151',
               fontSize: '14px',
             }
         }
       >
-        {attempt >= 2 ? `${alt} image unavailable` : !url ? `${alt} image` : ''}
+        <span style={{maxWidth: '40%', textAlign: alt === 'Before' ? 'left' : 'right'}}>
+          {attempt >= 2 ? `${alt} image unavailable` : !url ? `${alt} image` : ''}
+        </span>
       </div>
     );
   }
